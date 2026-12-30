@@ -27,3 +27,5 @@
 | [10 Extensiones](phases/PHASE_10.md) | IN_PROGRESS | [MB WAR](EXTENSIONS.md) y [MB AIR WAR](AIR_WAR.md), Chrome emulado y air.test.mjs | Equilibrio móvil, 08 y cierre 09 |
 
 Siguiente paso: probar en iPhone 13 Pro el rediseño de rendimiento (rig de 1 draw call, LOD, Meshopt, pista fundida, 64 skins, bots sin repetir) con 32 corredores: fluidez, tiempo de carga, memoria y Project X.
+
+Siguiente paso (despliegue): subir el repo local (rama main) a un repo privado de GitHub y crear en Render un Web Service Free (render.yaml, `npm run serve`); luego probar en iPhone con la URL de Render.
