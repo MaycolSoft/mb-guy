@@ -407,7 +407,10 @@ export class Round {
     }
     const map = sim.mapId;
     if (map !== "fuga") {
-      Object.assign(a, trackInput(tracksByMap[map], v, p.grounded, sim.tick));
+      Object.assign(
+        a,
+        trackInput(tracksByMap[map], v, p.grounded, sim.tick, p.body.linvel()),
+      );
       return;
     }
     const lane = driver?.line ?? 0;

@@ -1,4 +1,13 @@
-import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from "three";
+import {
+  BoxGeometry,
+  CanvasTexture,
+  Color,
+  Float32BufferAttribute,
+  Matrix4,
+  RepeatWrapping,
+  SRGBColorSpace,
+} from "three";
+import type { Block } from "shared/catalog";
 import { theme } from "./themes/index.js";
 
 const cache = new Map<string, CanvasTexture>();
@@ -89,4 +98,28 @@ export function mark(state: 0 | 1 | 2) {
           line(x, y + (y < 64 ? 20 : -20), x, y, x + (x < 64 ? 20 : -20), y);
     }
   });
+}
+
+/** Matriz de un bloque: centro e inclinación de la colisión. */
+export const placed = (b: Block) =>
+  new Matrix4().makeRotationX(b.rotation).setPosition(...b.center);
+/** Cubierta de panel con la medida exacta de la colisión, teñida en los vértices. */
+export function deck(b: Block, color: string) {
+  const [x, y, z] = b.size;
+  const g = new BoxGeometry(x, y, z),
+    uv = g.attributes.uv!;
+  const repeats = (distance: number) => Math.max(1, Math.round(distance / 2.5));
+  for (let i = 0; i < uv.count; i++) {
+    const face = Math.floor(i / 4);
+    uv.setXY(
+      i,
+      uv.getX(i) * repeats(face < 2 ? z : x),
+      uv.getY(i) * repeats(face === 2 || face === 3 ? z : y),
+    );
+  }
+  const tint = new Color(color),
+    data = new Float32Array(g.attributes.position!.count * 3);
+  for (let i = 0; i < data.length; i += 3) tint.toArray(data, i);
+  g.setAttribute("color", new Float32BufferAttribute(data, 3));
+  return g.applyMatrix4(placed(b));
 }

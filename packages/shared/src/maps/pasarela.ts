@@ -95,7 +95,11 @@ export const themes: Record<MapId, TripleColors> = {
 type TripleColors = Track["palette"];
 
 function circuit(track: Track) {
-  const last = track.blocks.at(-1)!;
+  // La meta va al fondo de la plataforma más lejana (los muros no cuentan).
+  const end = (b: Track["blocks"][number]) => b.center[2] - b.size[2] / 2;
+  const last = track.blocks
+    .filter((b) => !b.id.startsWith("wall"))
+    .reduce((a, b) => (end(b) < end(a) ? b : a));
   const finish = last.center[2] - last.size[2] / 2 + 5;
   const goal = block(
     "goal", [last.size[0], 6, 0.5],

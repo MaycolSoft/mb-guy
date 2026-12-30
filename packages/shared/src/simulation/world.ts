@@ -133,7 +133,15 @@ export class Simulation {
       );
       const [w, height, d] = h.size;
       this.world.createCollider(
-        (h.kind === "rotor" && !battle
+        ("period" in h && h.kind === "roller"
+          ? // Rodillo de pista: tumbado a lo ancho, diámetro = alto.
+            R.ColliderDesc.cylinder(w / 2, height / 2).setRotation({
+              x: 0,
+              y: 0,
+              z: Math.SQRT1_2,
+              w: Math.SQRT1_2,
+            })
+          : h.kind === "rotor" && !battle
           ? R.ColliderDesc.capsule((w - height) / 2, height / 2).setRotation({
               x: 0,
               y: 0,
@@ -141,7 +149,7 @@ export class Simulation {
               w: Math.SQRT1_2,
             })
           : h.kind === "roller"
-            ? R.ColliderDesc.cylinder(d / 2, w / 2).setRotation({
+            ? R.ColliderDesc.cylinder(d / 2, 0.5).setRotation({
                 x: Math.SQRT1_2,
                 y: 0,
                 z: 0,
@@ -391,8 +399,13 @@ export class Simulation {
         if (id.startsWith("turn"))
           p.turn = Math.max(p.turn, Number(id.slice(4)));
         if (id.startsWith("checkpoint")) {
+          // Reaparece junto a la entrada de la plaza, fuera del alcance de las trampas.
           const center = hit.collider.translation();
-          p.returnPoint = { x: center.x + (p.slot % 8 - 3.5) * 0.65, y: center.y + 1.36, z: center.z + 2 };
+          p.returnPoint = {
+            x: center.x + ((p.slot % 8) - 3.5) * 0.65,
+            y: center.y + 1.36,
+            z: center.z + hit.collider.halfExtents().z - 1.5,
+          };
         }
         p.boosted = id.startsWith("boost");
         if (id.startsWith("pad")) {
@@ -481,9 +494,6 @@ export class Simulation {
             y: 2.86,
             z: -25.5 - 3 * Math.floor(tile / gridColumns.fuga),
           });
-        } else if (p.checkpoint) {
-          back.y += 2;
-          back.z -= 46 + 50 * (p.checkpoint - 1);
         }
         p.flying = false;
         p.body.setTranslation(back, true);

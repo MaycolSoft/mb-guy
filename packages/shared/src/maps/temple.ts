@@ -1,4 +1,4 @@
-import { slab, type Block, type Track } from "./track.js";
+import { slab, trap as hazard, wall as pillar, type Track } from "./track.js";
 
 const jade = "#079c83";
 const sandstone = "#edb064";
@@ -16,15 +16,8 @@ export const templeGates = [
 ];
 
 // Muros altos para obligar a escoger un paso sin ocultar las salidas a la cámara.
-function wall(id: string, x: number, z: number, width: number, depth: number): Block {
-  return {
-    id: "wall" + id,
-    center: [x, 3.35, z],
-    size: [width, 2.7, depth],
-    rotation: 0,
-    color: stone,
-  };
-}
+const wall = (id: string, x: number, z: number, width: number, depth: number) =>
+  pillar(id, x, z, width, depth, stone);
 
 export const senda: Track = {
   name: "Templo del Sol",
@@ -56,6 +49,15 @@ export const senda: Track = {
     slab("idolHall", 0, -147, 14, 26, jade),
     wall("Idol", 0, -146, 3, 4),
     slab("sunGate", 0, -169, 12, 18, sandstone),
+    // Pilares sueltos que rompen cada tramo recto.
+    wall("ColumnA", -3.5, -21.5, 1.6, 1.6),
+    wall("ColumnB", 3, -34, 1.6, 1.6),
+    wall("ColumnC", -3.5, -34, 1.6, 1.6),
+    wall("VaultA", -4, -95, 2, 2),
+    wall("VaultB", 4, -95, 2, 2),
+    wall("Altar", 0, -128, 2.4, 1.6),
+    wall("GateA", -3.5, -165, 2, 1.6),
+    wall("GateB", 3.5, -165, 2, 1.6),
   ],
   obstacles: [
     { kind: "sweep", x: 0, y: 2.55, z: -24, size: [3.5, 1.1, 1], phase: 0, period: 190, amplitude: 4.5, color: trap },
@@ -67,21 +69,40 @@ export const senda: Track = {
     { kind: "pendulum", x: 5.5, y: 2.9, z: -112, size: [2, 1.8, 1.5], phase: Math.PI, period: 210, amplitude: 3.2, color: trap },
     { kind: "rotor", x: 0, y: 2.52, z: -138, size: [12.4, 0.56, 0.58], phase: 0, period: 190, amplitude: 0, color: gold },
     { kind: "gate", x: 0, y: 2.7, z: -154, size: [4.2, 1.4, 1.1], phase: 2, period: 190, amplitude: 4.3, color: trap },
+    hazard("gate", 0, -36, [2.6, 1.3, 1], 140, 4.5, 0, trap),
+    hazard("crusher", -4.8, -45, [3, 2.4, 1.4], 170, 1.2, 1, trap),
+    hazard("crusher", 4.8, -45, [3, 2.4, 1.4], 170, 1.2, 4, trap),
+    hazard("rotor", 0, -65.5, [6, 0.56, 0.58], 200, 0, 0, gold),
+    hazard("hammer", 0, -76, [1.4, 1.4, 1.2], 160, 2, 2, trap),
+    hazard("sweep", -5.5, -81, [1.6, 1.2, 1], 150, 1.2, 0, trap),
+    hazard("sweep", 5.5, -81, [1.6, 1.2, 1], 150, 1.2, 3.14, trap),
+    hazard("crusher", -5.5, -87, [3.6, 2.4, 1.4], 150, 1.2, 2, trap),
+    hazard("crusher", 5.5, -87, [3.6, 2.4, 1.4], 150, 1.2, 5, trap),
+    hazard("gate", 0, -99.5, [3, 1.3, 1], 160, 5, 1, trap),
+    hazard("crusher", -5.5, -106, [4, 2.4, 1.4], 190, 1.2, 0, trap),
+    hazard("crusher", 5.5, -106, [4, 2.4, 1.4], 190, 1.2, 3.14, trap),
+    hazard("crusher", -5.5, -118, [4, 2.4, 1.4], 190, 1.2, 3.14, trap),
+    hazard("crusher", 5.5, -118, [4, 2.4, 1.4], 190, 1.2, 0, trap),
+    hazard("gate", 0, -132, [2.6, 1.3, 1], 150, 5, 0, trap),
+    hazard("crusher", -4.5, -148, [3, 2.4, 1.4], 160, 1.2, 0, trap),
+    hazard("crusher", 4.5, -143, [3, 2.4, 1.4], 160, 1.2, 2, trap),
+    hazard("sweep", 0, -161.5, [3, 1.2, 1], 170, 4, 0, trap),
+    hazard("pendulum", 0, -169, [2.2, 1.6, 1.3], 180, 4, 2, trap),
   ],
   route: [
     { x: 4.3, z: -21 },
-    { x: 4.3, z: -25, wait: 0 },
+    { x: 4.3, z: -25 },
     { x: 4.3, z: -40 },
     { x: 4.3, z: -46 },
     { x: 0, z: -49 },
-    { x: 0, z: -55, wait: 1 },
-    { x: 0, z: -85, wait: 4 },
-    { x: 0, z: -111, jump: true },
-    { x: 0, z: -119, jump: true },
+    { x: 0, z: -55 },
+    { x: 0, z: -85 },
+    { x: 0, z: -111 },
+    { x: 0, z: -119 },
     { x: 4.2, z: -135 },
-    { x: 4.2, z: -136, jump: true },
+    { x: 4.2, z: -136 },
     { x: 4.2, z: -150 },
-    { x: 4.2, z: -155, wait: 8 },
+    { x: 4.2, z: -155 },
     { x: 0, z: -174 },
   ],
 };

@@ -387,18 +387,28 @@ function Label({
     </mesh>
   );
 }
-/** Pórtico de salida o meta. Los pilares quedan fuera de los 10 m de pista. */
+/** Pórtico de salida o meta. Los pilares quedan fuera del ancho de pista. */
 export function Gateway({
   z,
+  x = 0,
+  y,
+  width = 10,
   finish = false,
 }: {
   z: number;
+  x?: number;
+  /** Altura de la cubierta bajo el pórtico. */
+  y?: number;
+  width?: number;
   finish?: boolean;
 }) {
   const lite = useLite();
-  const pieces = useMemo(() => gatewayPieces(finish, lite), [finish, lite]);
+  const pieces = useMemo(
+    () => gatewayPieces(finish, lite, width),
+    [finish, lite, width],
+  );
   return (
-    <group position={[0, finish ? 2 : 0, z]}>
+    <group position={[x, y ?? (finish ? 2 : 0), z]}>
       <Solid pieces={pieces} />
       <Label
         text={finish ? "META" : "MB GUY"}
@@ -408,7 +418,7 @@ export function Gateway({
     </group>
   );
 }
-function gatewayPieces(finish: boolean, lite: boolean) {
+function gatewayPieces(finish: boolean, lite: boolean, width: number) {
   const list: Piece[] = [];
   const add = (
     size: Triple,
@@ -418,7 +428,7 @@ function gatewayPieces(finish: boolean, lite: boolean) {
     radius?: number,
   ) => list.push({ size, at, tint, glow, radius });
   for (const s of [-1, 1]) {
-    const x = s * 5.67;
+    const x = s * (width / 2 + 0.67);
     add([0.8, 7, 1], [x, 3.5, 0], structure);
     add([1.3, 0.9, 1.5], [x, 0.45, 0], platform);
     add([0.16, 5, 0.06], [x, 3.6, 0.51], energy, true);
@@ -428,8 +438,8 @@ function gatewayPieces(finish: boolean, lite: boolean) {
       add([0.3, 1.9, 0.5], [x + s * 0.5, 6.4, -0.1], platform);
     }
   }
-  add([12.4, 0.95, 0.9], [0, 6.75, 0], structure);
-  add([11, 0.12, 0.06], [0, 6.35, 0.47], energy, true);
+  add([width + 2.4, 0.95, 0.9], [0, 6.75, 0], structure);
+  add([width + 1, 0.12, 0.06], [0, 6.35, 0.47], energy, true);
   add([6.6, 1.9, 0.5], [0, 6.95, 0.5], surface);
   add([6.2, 1.56, 0.1], [0, 6.95, 0.76], structure);
   // Banderines de cuadros integrados en la viga.
@@ -439,7 +449,7 @@ function gatewayPieces(finish: boolean, lite: boolean) {
         add(
           [0.34, 0.34, 0.04],
           [
-            s * 4.4 + (i % 3) * 0.34 - 0.34,
+            s * (width / 2 - 0.6) + (i % 3) * 0.34 - 0.34,
             6.75 + (i < 3 ? 0.17 : -0.17),
             0.48,
           ],

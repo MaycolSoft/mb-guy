@@ -9,6 +9,7 @@ import {
   type BufferGeometry,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { vuelo } from "shared/catalog";
 
 // Un solo lote por pista. Las velas, los globos y los aros quedan fuera
 // del espacio de carrera, salvo los aros que enmarcan el vuelo.
@@ -94,11 +95,9 @@ function scenery(mapId: "coral" | "vuelo") {
     const cream = "#fff7d4",
       gold = "#ffaa18",
       fuchsia = "#ff3788";
-    for (const [x, z] of [
-      [0, -32],
-      [-5, -96],
-      [5, -172],
-    ]) {
+    for (const {
+      center: [x, , z],
+    } of vuelo.blocks.filter((b) => b.id.startsWith("pad"))) {
       // Centros sobre la parábola de un lanzamiento de 16 m/s y 15 m/s.
       for (const d of [6, 12, 18]) {
         const t = d / 15;
@@ -167,12 +166,7 @@ function scenery(mapId: "coral" | "vuelo") {
   return merged;
 }
 
-export function Islands({
-  mapId,
-}: {
-  mapId: "coral" | "vuelo";
-  tick: () => number;
-}) {
+export function Islands({ mapId }: { mapId: "coral" | "vuelo" }) {
   const geometry = useMemo(() => scenery(mapId), [mapId]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   return (

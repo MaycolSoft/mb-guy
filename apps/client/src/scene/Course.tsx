@@ -7,11 +7,6 @@ import {
   Gateway,
   FinishStage,
   Mystery,
-  TilePanels,
-  tilePanels,
-  capColor,
-  warnColor,
-  type TileState,
 } from "./Foam.js";
 import { Festival } from "./Festival.js";
 import { useFrame } from "@react-three/fiber";
@@ -20,7 +15,6 @@ import {
   BoxGeometry,
   Color,
   Euler,
-  Float32BufferAttribute,
   Matrix4,
   MeshStandardMaterial,
   PlaneGeometry,
@@ -30,90 +24,26 @@ import {
   type InstancedMesh,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { SkyPark } from "./SkyPark.js";
-import { surface } from "./Surfaces.js";
+import { TrackCourse } from "./TrackCourse.js";
+import { surface, deck, placed } from "./Surfaces.js";
 import { useLite } from "./GameScene.js";
 import { theme } from "./themes/index.js";
 import {
   layouts,
   circuits,
   type MapId,
-  warningTicks,
-  restoreTicks,
   barrierX,
   type Triple,
 } from "shared/catalog";
 
 const { structure, platform, energy, safe, obstacle, warning } = theme.colors,
   white = theme.colors.surface;
-type Block = (typeof layouts.pasarela)[number];
+type Block = (typeof layouts.fuga)[number];
 type CourseProps = {
   mapId: MapId;
   tick: () => number;
   drop: (id: string) => number | undefined;
 };
-function Tiles({ mapId, tick, drop }: CourseProps) {
-  const tiles = useMemo(
-    () => layouts[mapId].filter((b) => b.id.startsWith("tile")),
-    [mapId],
-  );
-  const kit = useMemo(
-    () => ({
-      panels: tilePanels(tiles[0].size[0], tiles[0].size[2], tiles.length),
-      mesh: null as InstancedMesh | null,
-      last: new Int32Array(tiles.length),
-      matrix: new Matrix4(),
-      color: new Color(),
-    }),
-    [tiles],
-  );
-  useFrame(() => {
-    const { panels, last, matrix, color } = kit,
-      mesh = panels.ready();
-    if (!mesh) return;
-    // Los meshes nuevos empiezan vacíos: la caché anterior no sirve.
-    if (kit.mesh !== mesh) {
-      kit.mesh = mesh;
-      last.fill(-9);
-    }
-    // En senda la casilla falsa no vuelve; en las demás reaparece sola.
-    const restores = mapId !== "senda",
-      warn = restores ? warningTicks : 0,
-      now = tick();
-    let dirty = false;
-    tiles.forEach((b, i) => {
-      const start = drop(b.id),
-        age = start ? Math.max(0, now - start) : 0;
-      // Pasado el plazo la colisión ya volvió: se pinta aunque siga el aviso.
-      const state: TileState =
-        start === undefined || (restores && start > 0 && age >= restoreTicks)
-          ? 0
-          : start === 0
-            ? 1
-            : 2;
-      const phase =
-        state === 2 ? 2 + Math.floor(Math.min(age, warn + 30)) : state;
-      if (last[i] === phase) return;
-      last[i] = phase;
-      dirty = true;
-      const [x, y, z] = b.center;
-      const falling = state === 2 ? Math.max(0, age - warn) : 0;
-      if (falling >= 30) matrix.makeScale(0, 0, 0);
-      else
-        matrix
-          .makeRotationZ(
-            state === 2 && age < warn ? Math.sin(age * 0.8) * 0.04 : 0,
-          )
-          .setPosition(x, y - 0.018 * falling * falling, z);
-      if (state === 2 && age < warn) warnColor(color, Math.floor(age));
-      else capColor(color, state, i % 2 !== 0);
-      panels.set(i, matrix, state, color);
-    });
-    if (dirty) panels.flush();
-  });
-  return <TilePanels kit={kit.panels} />;
-}
-
 // --- Cajas instanciadas: cubiertas, soportes y señales sobre el suelo.
 type Item = { matrix: Matrix4; color: string };
 const unit = new BoxGeometry(1, 1, 1);
@@ -173,78 +103,39 @@ function Boxes({
 }
 
 const isDeck = (b: Block) =>
-  b.id !== "goal" &&
-  b.id !== "moving" &&
-  b.id !== "block" &&
-  !b.id.startsWith("tile") &&
-  !b.id.startsWith("gate");
+  b.id !== "goal" && b.id !== "moving" && !b.id.startsWith("tile");
 function deckColor(id: string) {
-  if (id.startsWith("ice")) return "#9FE4F2";
   if (id.startsWith("run") || id === "sweep") return "#8AA3CE";
-  if (id === "ramp" || id.startsWith("dock")) return "#6E9CC9";
-  if (id.startsWith("pad")) return "#2FA7AE";
+  if (id === "ramp") return "#6E9CC9";
   return platform;
 }
-// Todas las cubiertas comparten malla por textura: el tinte va en los vértices.
+// Todas las cubiertas comparten malla: el tinte va en los vértices.
 const tracks = new MeshStandardMaterial({
   vertexColors: true,
   roughness: 0.82,
 });
-const rinks = new MeshStandardMaterial({ vertexColors: true, roughness: 0.2 });
-/** Matriz de un bloque: centro e inclinación de la colisión. */
-const placed = (b: Block) =>
-  new Matrix4().makeRotationX(b.rotation).setPosition(...b.center);
-/** Cubierta de panel con la medida exacta de la colisión. */
-function deck(b: Block) {
-  const [x, y, z] = b.size;
-  const g = new BoxGeometry(x, y, z),
-    uv = g.attributes.uv!;
-  const repeats = (distance: number) => Math.max(1, Math.round(distance / 2.5));
-  for (let i = 0; i < uv.count; i++) {
-    const face = Math.floor(i / 4);
-    uv.setXY(
-      i,
-      uv.getX(i) * repeats(face < 2 ? z : x),
-      uv.getY(i) * repeats(face === 2 || face === 3 ? z : y),
-    );
-  }
-  const tint = new Color(deckColor(b.id)),
-    data = new Float32Array(g.attributes.position!.count * 3);
-  for (let i = 0; i < data.length; i += 3) tint.toArray(data, i);
-  g.setAttribute("color", new Float32BufferAttribute(data, 3));
-  return g.applyMatrix4(placed(b));
-}
-function Decks({ mapId }: { mapId: MapId }) {
-  const meshes = useMemo(() => {
-    const all = layouts[mapId].filter(isDeck);
-    return [false, true].flatMap((ice) => {
-      const parts = all.filter((b) => b.id.startsWith("ice") === ice).map(deck);
-      if (!parts.length) return [];
-      const geometry = mergeGeometries(parts);
-      parts.forEach((p) => p.dispose());
-      const material = ice ? rinks : tracks;
-      material.map = surface(ice ? "ice" : "track");
-      return [{ geometry, material }];
-    });
-  }, [mapId]);
-  useEffect(() => () => meshes.forEach((m) => m.geometry.dispose()), [meshes]);
-  return (
-    <>
-      {meshes.map((m) => (
-        <mesh key={m.geometry.uuid} {...m} receiveShadow />
-      ))}
-    </>
-  );
+function Decks() {
+  const geometry = useMemo(() => {
+    const parts = layouts.fuga
+      .filter(isDeck)
+      .map((b) => deck(b, deckColor(b.id)));
+    const merged = mergeGeometries(parts);
+    parts.forEach((p) => p.dispose());
+    tracks.map = surface("track");
+    return merged;
+  }, []);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return <mesh geometry={geometry} material={tracks} receiveShadow />;
 }
 
 /** Bordes, faldones y estructura bajo cada plataforma, y señales pintadas. */
-function dressing(mapId: MapId) {
+function dressing() {
   const trim: Item[] = [],
     frame: Item[] = [],
     detail: Item[] = [],
     signs: Item[] = [],
     extra: Item[] = [];
-  for (const b of layouts[mapId].filter(isDeck)) {
+  for (const b of layouts.fuga.filter(isDeck)) {
     const [w, h, d] = b.size;
     const base = placed(b);
     const top = h / 2 + 0.006;
@@ -319,26 +210,14 @@ function dressing(mapId: MapId) {
         item([d * 0.46, 0, 0], [1.2, 0.015, 0.24], color, base, -d * 0.55),
       );
   };
-  const wide = mapId === "senda" || mapId === "fuga",
-    sky = mapId === "vuelo";
-  const goalZ = layouts[mapId].find((b) => b.id === "goal")!.center[2];
-  (wide
-    ? mapId === "fuga"
-      ? [-6, -14, -21]
-      : [-6, -14, -21, goalZ + 11]
-    : sky
-      ? [-6, -14, -48, -98, -148, -164]
-      : mapId === "pasarela"
-        ? [-6, -14, -20, -27, -34, -41]
-        : [-6, -14, -41]
-  ).forEach((z, i) => {
+  [-6, -14, -21].forEach((z, i) => {
     const y = i === 0 ? 0.025 : i === 1 ? 1.025 : 2.025,
       pitch = i === 1 ? Math.atan(0.25) : 0;
     chevron(signs, [0, y, z], white, pitch);
     chevron(extra, [0, y - Math.tan(pitch) * 0.55, z + 0.55], energy, pitch);
   });
   // Cada curva: banda de control al entrar y flechas hacia el lado del giro.
-  for (const { from, to, z } of circuits[mapId].turns) {
+  for (const { from, to, z } of circuits.fuga.turns) {
     signs.push(
       item([from, 2.008, z + 4.5], [9.4, 0.014, 0.36], safe),
       item([from, 2.012, z + 4.5], [9.4, 0.014, 0.08], white),
@@ -353,33 +232,11 @@ function dressing(mapId: MapId) {
         (-way * Math.PI) / 2,
       );
   }
-  for (const b of layouts[mapId])
-    if (b.id.startsWith("dock"))
-      signs.push(
-        item([b.center[0], 2.008, b.center[2] + 4.5], [11, 0.014, 0.36], safe),
-      );
-    else if (b.id.startsWith("pad"))
-      for (const k of [-1, 0, 1])
-        chevron(signs, [b.center[0] + k * 3, 2.014, b.center[2]], obstacle);
-  // Borde del salto antes del hueco.
-  if (mapId === "pasarela" || mapId === "hielo") {
-    const x = mapId === "hielo" ? 1.5 : 0,
-      w = mapId === "hielo" ? 8 : 10;
-    signs.push(item([x, 2.01, -29.8], [w, 0.02, 0.4], warning));
-    for (let i = 0; i < w; i++)
-      extra.push(
-        item(
-          [x - w / 2 + 0.5 + i, 2.022, -29.8],
-          [0.35, 0.008, 0.4],
-          structure,
-        ),
-      );
-  }
   return { trim, frame, detail, signs, extra };
 }
-function Dressing({ mapId }: { mapId: MapId }) {
+function Dressing() {
   const lite = useLite();
-  const parts = useMemo(() => dressing(mapId), [mapId]);
+  const parts = useMemo(dressing, []);
   return (
     <>
       <Boxes items={parts.trim} material={lit} />
@@ -488,55 +345,46 @@ function Slider({ b, tick }: { b: Block; tick: () => number }) {
   );
 }
 export function Course({ tick, mapId, drop }: CourseProps) {
-  const course = layouts[mapId];
-  const goalZ = course.find((b) => b.id === "goal")!.center[2];
-  const machines = useMemo(
-    () =>
-      course.filter(
-        (b) =>
-          !isDeck(b) &&
-          b.id !== "goal" &&
-          b.id !== "moving" &&
-          !b.id.startsWith("tile"),
-      ),
-    [course],
-  );
-
+  const goal = layouts[mapId].find((b) => b.id === "goal")!;
+  const [x, y, z] = goal.center;
+  const width = goal.size[0];
+  // El bloque de meta flota: su centro queda 3 m sobre la cubierta.
+  const top = y - 3;
   return (
     <>
-      <Festival map={mapId} tick={tick} />
-      <Gateway finish z={goalZ} />
       {mapId === "fuga" ? (
         <>
+          <Festival tick={tick} />
+          <Gateway finish z={z} />
           <Gateway z={-6} />
-          <FinishStage z={goalZ} />
+          <FinishStage z={z} />
           <Strips tick={tick} />
           <StampedeToys tick={tick} />
           <EstampidaFx />
           <Mystery tick={tick} drop={drop} />
+          <Decks />
+          {layouts.fuga
+            .filter((b) => b.id === "moving")
+            .map((b) => (
+              <Slider key={b.id} b={b} tick={tick} />
+            ))}
+          <Dressing />
         </>
       ) : (
-        // Pasarela y hielo no tienen casillas que dibujar.
-        course.some((b) => b.id.startsWith("tile")) && (
-          <Tiles mapId={mapId} tick={tick} drop={drop} />
-        )
+        <>
+          <Gateway finish x={x} y={top} z={z} width={width} />
+          <Gateway z={-6} />
+          <TrackCourse key={mapId} mapId={mapId} tick={tick} drop={drop} />
+        </>
       )}
-      <Decks mapId={mapId} />
-      <Machines blocks={machines} />
-      {course
-        .filter((b) => b.id === "moving")
-        .map((b) => (
-          <Slider key={b.id} b={b} tick={tick} />
-        ))}
-      <Dressing mapId={mapId} />
-      <group position-z={goalZ + 46} scale-x={mapId === "fuga" ? 4.8 : 1}>
+      <group position={[x, top, z]} scale-x={width / 10}>
         <FinishLine />
       </group>
-      {mapId === "vuelo" && <SkyPark />}
     </>
   );
 }
 
+/** Damero de 10 m centrado en el grupo; se escala al ancho real de la meta. */
 function FinishLine() {
   const tiles = useRef<InstancedMesh>(null);
   useLayoutEffect(() => {
@@ -549,8 +397,8 @@ function FinishLine() {
         i,
         matrix.makeTranslation(
           -4.75 + (i % 20) * 0.5,
-          2.01,
-          -46.25 + row * 0.5,
+          0.01,
+          -0.25 + row * 0.5,
         ),
       );
       mesh.setColorAt(i, color.set((i + row) % 2 ? white : structure));

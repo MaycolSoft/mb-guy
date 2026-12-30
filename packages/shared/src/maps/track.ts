@@ -20,12 +20,7 @@ export type Obstacle = {
   color: string;
 };
 
-export type Waypoint = {
-  x: number;
-  z: number;
-  jump?: boolean;
-  wait?: number;
-};
+export type Waypoint = { x: number; z: number };
 
 export type Track = {
   name: string;
@@ -62,30 +57,134 @@ export function obstacleAt(h: Obstacle, tick: number) {
   };
 }
 
-// El piloto sigue puntos públicos. Anticipa la posición de las trampas
-// durante el cruce, incluyendo la anchura de la cápsula.
+// Muro o pilar fijo de 2,7 m: hay que rodearlo.
+export function wall(
+  id: string,
+  x: number,
+  z: number,
+  width: number,
+  depth: number,
+  color: string,
+): Block {
+  return { id: "wall" + id, size: [width, 2.7, depth], center: [x, 3.35, z], color, rotation: 0 };
+}
+
+/** Obstáculo móvil en forma compacta. */
+export function trap(
+  kind: Obstacle["kind"],
+  x: number,
+  z: number,
+  size: Triple,
+  period: number,
+  amplitude: number,
+  phase: number,
+  color: string,
+): Obstacle {
+  const y = kind === "crusher" ? 4.3 : kind === "rotor" ? 2.5 : kind === "lift" ? 2 : 2.65;
+  return { kind, x, y, z, size, period, amplitude, phase, color };
+}
+
+// ¿Tocaría una cápsula en (x, y, z) este obstáculo en ese tick?
+function touches(h: Obstacle, tick: number, x: number, y: number, z: number) {
+  const at = obstacleAt(h, tick);
+  const [w, height, d] = h.size;
+  if (Math.abs(y - at.y) > height / 2 + 0.85) return false;
+  const dx = x - at.x, dz = z - at.z;
+  if (h.kind === "rotor") {
+    const c = Math.cos(at.yaw), s = Math.sin(at.yaw);
+    const along = Math.max(-w / 2, Math.min(w / 2, dx * c - dz * s));
+    return Math.hypot(dx - along * c, dz + along * s) < height / 2 + 0.5;
+  }
+  return Math.abs(dx) < w / 2 + 0.45 && Math.abs(dz) < d / 2 + 0.45;
+}
+
+const clamp = (v: number) => Math.max(-1, Math.min(1, v));
+
+// Piloto automático: sigue la ruta pública y, entre varias maniobras, elige la
+// primera que no choca, no pisa un muro ni cae al vacío.
 export function trackInput(
   track: Track,
-  pos: { x: number; z: number },
+  pos: { x: number; y: number; z: number },
   grounded: boolean,
   tick: number,
+  vel: { x: number; z: number } = { x: 0, z: 0 },
 ) {
-  const point = track.route.find((p) => p.z <= pos.z + 0.35);
-  if (!point) return { x: 0, z: -1, jump: false };
-  const dx = point.x - pos.x;
-  const ahead = pos.z - point.z;
-  const x = Math.max(-1, Math.min(1, dx * 0.85));
-  const jump = grounded && !!point.jump && ahead <= 0.45;
-  if (grounded && point.wait !== undefined && ahead <= 0.6) {
-    const h = track.obstacles[point.wait];
-    const distance = Math.max(0, pos.z - h.z);
-    for (let dt = 0; dt <= 45; dt += 5) {
-      if (Math.abs(distance - dt * 0.1) > h.size[2] / 2 + 0.6) continue;
-      const at = obstacleAt(h, tick + dt);
-      if (Math.abs(pos.x - at.x) > h.size[0] / 2 + 0.5) continue;
-      if (at.y - h.size[1] / 2 > 3.65 || at.y + h.size[1] / 2 < 2.15) continue;
-      return { x, z: 0, jump: false };
-    }
+  const point = track.route.find((p) => p.z <= pos.z - 1) ?? track.route.at(-1)!;
+  // Un muro delante: apunta a su hueco más cercano a la ruta.
+  let aim = point.x;
+  for (const b of track.blocks) {
+    if (!b.id.startsWith("wall")) continue;
+    const ahead = pos.z - (b.center[2] + b.size[2] / 2);
+    const half = b.size[0] / 2 + 0.75;
+    if (ahead < -b.size[2] - 0.3 || ahead > 4) continue;
+    if (Math.min(pos.x, aim) > b.center[0] + half - 0.1) continue;
+    if (Math.max(pos.x, aim) < b.center[0] - half + 0.1) continue;
+    const gaps = [b.center[0] - half, b.center[0] + half].filter((x) =>
+      track.blocks.some(
+        (f) =>
+          !f.id.startsWith("wall") &&
+          Math.abs(x - f.center[0]) <= f.size[0] / 2 - 0.3 &&
+          Math.abs(b.center[2] - f.center[2]) <= f.size[2] / 2,
+      ),
+    );
+    gaps.sort((m, n) => Math.abs(m - pos.x) - Math.abs(n - pos.x));
+    if (gaps.length) aim = gaps[0];
   }
-  return { x, z: -1, jump };
+  const toward = clamp((aim - pos.x) * 0.85);
+  // En el aire corrige poco para no perder distancia (salvo con lanzador).
+  if (!grounded)
+    return { x: toward * (vel.z < -12 ? 1 : 0.3), z: -1, jump: false };
+  const on = (x: number, z: number, wall: boolean) =>
+    track.blocks.filter(
+      (b) =>
+        b.id.startsWith("wall") === wall &&
+        Math.abs(x - b.center[0]) <= b.size[0] / 2 + (wall ? 0.45 : 0) &&
+        Math.abs(z - b.center[2]) <= b.size[2] / 2 + (wall ? 0.45 : 0),
+    );
+  const floor = (x: number, z: number) =>
+    (z > -18 && Math.abs(x) < 5) ||
+    (on(x - 0.2, z, false).length > 0 && on(x + 0.2, z, false).length > 0);
+  const under = on(pos.x, pos.z, false);
+  const ice = under.some((b) => b.id.startsWith("ice"));
+  const speed = ice ? 8 : under.some((b) => b.id.startsWith("boost")) ? 10 : 6;
+  const grip = ice ? 0.96 : 0;
+  const near = track.obstacles.filter((h) => Math.abs(h.z - pos.z) < 14);
+  const horizon = 36;
+  // Ticks sin percances de una maniobra.
+  const safety = (x: number, z: number, jump: boolean) => {
+    const length = Math.max(1, Math.hypot(x, z));
+    let px = pos.x, pz = pos.z, vx = vel.x, vz = vel.z, air = jump;
+    for (let t = 1; t <= (jump ? 60 : horizon); t++) {
+      vx = vx * grip + (x / length) * speed * (1 - grip);
+      vz = vz * grip + (z / length) * speed * (1 - grip);
+      px += vx / 60;
+      pz += vz / 60;
+      let py = pos.y;
+      if (air) {
+        py += (8 * t) / 60 - 10 * (t / 60) ** 2;
+        if (t >= 48) {
+          air = false;
+          py = pos.y;
+          if (!floor(px, pz) || !floor(px, pz - 0.3)) return 0;
+        }
+      } else if (t <= 18 && !floor(px, pz)) return t / 100; // caer es lo peor
+      // Los muros no se mueven: solo importan de cerca.
+      if (t <= 14 && py < 5.4 && on(px, pz, true).length) return t;
+      if (near.some((h) => touches(h, tick + t, px, py, pz))) return t;
+    }
+    return Infinity;
+  };
+  const side = toward < 0 ? -1 : 1;
+  const moves: [number, number, boolean][] = [
+    [toward, -1, false], [toward * 0.3, -1, true], [0, -1, false], [0, -1, true],
+    [side, -1, false], [-side, -1, false], [side, 0, false], [-side, 0, false],
+    [0, 0, false], [0, 1, false],
+  ];
+  let best = moves[0], score = -1;
+  for (const move of moves) {
+    const value = safety(...move);
+    if (value > score) [best, score] = [move, value];
+    if (value === Infinity) break;
+  }
+  return { x: best[0], z: best[1], jump: best[2] };
 }

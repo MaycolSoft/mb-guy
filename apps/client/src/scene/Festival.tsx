@@ -19,7 +19,6 @@ import {
   hazards,
   pose,
   type Hazard,
-  type MapId,
 } from "shared/catalog";
 import {
   bolts,
@@ -35,9 +34,9 @@ import { theme } from "./themes/index.js";
 
 const { structure, platform, surface, energy, obstacle, warning } =
   theme.colors;
-function build(map: MapId, lite: boolean) {
+function build(lite: boolean) {
   const parts = new Map<number, BufferGeometry[]>();
-  const { turns, start, finish } = circuits[map];
+  const { turns, start, finish } = circuits.fuga;
   function add(
     g: BufferGeometry,
     color: string,
@@ -88,62 +87,45 @@ function build(map: MapId, lite: boolean) {
     tint: string,
     bottom = r,
   ) => add(new CylinderGeometry(r, bottom, h, lite ? 6 : 10), tint, x, y, z);
-  // Pórtico de salida de los circuitos.
-  function arch(x: number, z: number, y: number) {
-    for (const side of [-1, 1]) {
-      const px = x + side * 5.36;
-      disc(px, y + 3.9, z, 0.32, 7.8, structure, 0.52);
-      disc(px, y + 0.3, z, 0.66, 0.6, metal);
-      for (const k of [1.4, 7.1]) disc(px, y + k, z, 0.48, 0.2, energy);
-      box(px, y + 7.8, z, 0.9, 0.95, 0.9, platform);
+  archipelago(add, lite);
+  for (const d of [-1, 1]) {
+    for (let j = 0; j < 8; j++) {
+      const x = d * (1.8 + j * 0.37);
+      box(x, 0.013, -3, 0.36, 0.025, 0.34, j % 2 ? surface : structure);
+      box(x, 0.013, -3.34, 0.36, 0.025, 0.34, j % 2 ? structure : surface);
     }
-    box(x, y + 7.8, z, 10.5, 0.64, 0.65, structure);
-    box(x, y + 7.42, z, 9.6, 0.12, 0.5, energy);
-    for (let i = -5; i < 6; i++)
-      box(x + i * 0.85, y + 7.8, z + 0.34, 0.45, 0.3, 0.06, surface);
+    for (let j = 0; j < 5; j++) {
+      const z = -10.9 - j * 1.48;
+      add(
+        new BoxGeometry(0.66, 0.045, 1.07).rotateX(Math.atan(0.25)),
+        j % 2 ? surface : energy,
+        d * 4.35,
+        (-z - 10) * 0.25 + 0.025,
+        z,
+      );
+    }
+    for (let j = 0; j < 8; j++)
+      box(
+        d * 24.7,
+        2.03,
+        finish + 6 - j * 0.72,
+        0.67,
+        0.065,
+        0.73,
+        j % 2 ? energy : surface,
+      );
   }
-  if (map === "fuga") {
-    archipelago(add, lite);
-    for (const d of [-1, 1]) {
-      for (let j = 0; j < 8; j++) {
-        const x = d * (1.8 + j * 0.37);
-        box(x, 0.013, -3, 0.36, 0.025, 0.34, j % 2 ? surface : structure);
-        box(x, 0.013, -3.34, 0.36, 0.025, 0.34, j % 2 ? structure : surface);
-      }
-      for (let j = 0; j < 5; j++) {
-        const z = -10.9 - j * 1.48;
-        add(
-          new BoxGeometry(0.66, 0.045, 1.07).rotateX(Math.atan(0.25)),
-          j % 2 ? surface : energy,
-          d * 4.35,
-          (-z - 10) * 0.25 + 0.025,
-          z,
-        );
-      }
-      for (let j = 0; j < 8; j++)
-        box(
-          d * 24.7,
-          2.03,
-          finish + 6 - j * 0.72,
-          0.67,
-          0.065,
-          0.73,
-          j % 2 ? energy : surface,
-        );
-    }
-  } else arch(0, -6, 0);
   for (const s of [-1, 1]) {
     for (let i = 0; i < 6; i++) {
       const z = -0.7 - i * 1.47;
       box(5.17 * s, 0.24, z, 0.52, 0.55, 1.4, structure);
       box(5.17 * s, 0.53, z, 0.2, 0.05, 1.1, i % 2 ? surface : energy);
     }
-    if (map === "fuga") {
-      for (
-        let row = stampedeCheckpointInterval;
-        row <= gridRows.fuga;
-        row += stampedeCheckpointInterval
-      ) {
+    for (
+      let row = stampedeCheckpointInterval;
+      row <= gridRows.fuga;
+      row += stampedeCheckpointInterval
+    ) {
         const x = s * 25.45,
           z = -22.5 - row * 3;
         // Balizas fuera de las colisiones. Cada luz marca un tramo completado.
@@ -170,15 +152,9 @@ function build(map: MapId, lite: boolean) {
         for (let i = 0; i < n; i++)
           box(x + (i - (n - 1) / 2) * 0.46, 6.65, z, 0.3, 0.3, 0.3, energy);
       }
-    }
     for (let z = -23; z > start + 9; z -= 9) {
-      const x = s * (map === "fuga" ? 24.56 : map === "senda" ? 12.56 : 6.5);
-      if (map === "vuelo") continue;
-      if (
-        map === "fuga" &&
-        Math.abs(-22.5 - z - Math.round((-22.5 - z) / 30) * 30) < 3
-      )
-        continue;
+      const x = s * 24.56;
+      if (Math.abs(-22.5 - z - Math.round((-22.5 - z) / 30) * 30) < 3) continue;
       // Bolardos de luz.
       disc(x, 1.6, z, 0.12, 3, structure, 0.2);
       if (!lite) box(x, 3.3, z, 0.34, 0.55, 0.34, metal);
@@ -206,7 +182,6 @@ function build(map: MapId, lite: boolean) {
     for (const dz of [0, 3, 18, 21, 29])
       for (const d of [-1, 1])
         box(to + d * 0.46, 2.04, z - dz, 1.56, 0.05, 0.34, surface, -d * 0.7);
-    if (map === "fuga") {
       for (const side of [-1, 1]) {
         const x = (from + to) / 2 + side * 5 * sign;
         const length = Math.abs(to - from);
@@ -226,7 +201,6 @@ function build(map: MapId, lite: boolean) {
       box(from, 3.36, z - 5.1, 5.6, 2.73, 0.54, metal);
       for (let j = -2; j <= 2 && !lite; j++)
         box(from + j, 4.6, z - 4.8, 0.3, 0.1, 0.1, energy);
-    }
     // Señal alta visible desde la recta anterior.
     box(from, 3.36, z - 4.9, 5, 2.24, 0.19, structure);
     for (const offset of [-1, 1])
@@ -481,10 +455,10 @@ function Trap({ h, tick }: { h: Hazard; tick: () => number }) {
     </>
   );
 }
-export function Festival({ map, tick }: { map: MapId; tick: () => number }) {
+export function Festival({ tick }: { tick: () => number }) {
   const lite = useLite();
-  const mesh = useMemo(() => build(map, lite), [map, lite]);
-  const traps = useMemo(() => hazards(map), [map]);
+  const mesh = useMemo(() => build(lite), [lite]);
+  const traps = useMemo(() => hazards("fuga"), []);
   // Ranuras y raíles de las trampas: no se mueven, una sola malla.
   const rails = useMemo(() => {
     const { floors } = shapes(lite);

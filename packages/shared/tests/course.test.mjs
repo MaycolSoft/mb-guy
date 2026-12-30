@@ -22,6 +22,9 @@ import {
   crusherAutopilot,
   stunTicks,
   ballPose,
+  tracksByMap,
+  trackInput,
+  obstacleAt,
 } from "shared";
 import test from "node:test";
 import R from "@dimforge/rapier3d-compat";
@@ -33,44 +36,6 @@ function follow(s, p) {
   if (a) Object.assign(p.input, a);
   return !!a;
 }
-test("ocho salidas, rampa, salto, meta aérea", () => {
-  assert.ok(Math.abs(barrierX(240) - barrierX(0)) < 1e-6);
-  for (let i = 0; i < 8; i++) {
-    const s = new Simulation(),
-      p = s.add("p", i);
-    for (let j = 0; j < 6500 && !p.finish; j++) {
-      if (follow(s, p)) {
-        s.step();
-        continue;
-      }
-      const { x, z } = p.body.translation();
-      p.input.x = Math.sign(3 - x) * Number(Math.abs(x - 3) > 0.08);
-      p.input.z = -1;
-      p.input.jump =
-        p.grounded &&
-        ((z < -29 && z > -30) || (z < -43 && z > -44) || (z < -35 && z > -36));
-      s.step();
-    }
-    assert.ok(
-      p.finish && !p.grounded && !p.respawn,
-      JSON.stringify([i, p.body.translation()]),
-    );
-    s.dispose();
-  }
-});
-
-test("hueco real y empuje de barrera", () => {
-  const s = new Simulation();
-  const p = s.add("p", 0);
-  p.body.setTranslation({ x: 0, y: 3, z: -31 }, true);
-  for (let i = 0; i < 80; i++) s.step();
-  assert.equal(p.respawn, 1);
-  p.body.setTranslation({ x: 0, y: 2.81, z: -38 }, true);
-  for (let i = 0; i < 55; i++) s.step();
-  assert.ok(p.body.translation().x < -1);
-  s.dispose();
-});
-
 test("hielo conserva impulso y admite solo un segundo salto", () => {
   const s = new Simulation("hielo"),
     p = s.add("p", 0);
@@ -89,72 +54,125 @@ test("hielo conserva impulso y admite solo un segundo salto", () => {
   assert.ok(p.diving);
   s.dispose();
 });
-test("baldosa avisa, pierde soporte y regresa", () => {
+test("Marea · el tablón avisa, pierde soporte y regresa", () => {
   const s = new Simulation("coral"),
     p = s.add("p", 0);
-  p.body.setTranslation({ x: -3.75, y: 2.81, z: -19.5 }, true);
+  const stand = () => p.body.setTranslation({ x: 0, y: 2.81, z: -42.5 }, true);
+  stand();
   for (let i = 0; i < 20; i++) s.step();
-  assert.ok(s.drops.has("tile0") && p.grounded);
+  assert.ok(s.drops.has("tileport3") && p.grounded);
   for (let i = 0; i < 100; i++) s.step();
   assert.equal(p.respawn, 1);
   for (let i = 0; i < 120; i++) s.step();
   assert.equal(s.drops.size, 0);
-  p.body.setTranslation({ x: -3.75, y: 2.81, z: -19.5 }, true);
+  stand();
   for (let i = 0; i < 15; i++) s.step();
   assert.ok(p.grounded);
   s.dispose();
 });
-for (const id of ["hielo", "coral"])
-  test("ruta completa " + id, () => {
-    const s = new Simulation(id),
-      p = s.add("p", 2);
-    for (let i = 0; i < 6500 && !p.finish; i++) {
-      if (follow(s, p)) {
-        s.step();
-        continue;
+
+for (const [id, track] of Object.entries(tracksByMap))
+  test(id + " · los 32 corredores llegan a la meta", () => {
+    const s = new Simulation(id);
+    const players = Array.from({ length: 32 }, (_, i) => {
+      const p = s.add(String(i), i);
+      p.body.collider(0).setCollisionGroups(0x00010003);
+      return p;
+    });
+    for (let t = 0; t < 5400 && !players.every((p) => p.finish); t++) {
+      for (const p of players) {
+        if (p.finish) p.body.setEnabled(false);
+        else if (t % 5 === p.slot % 5)
+          Object.assign(
+            p.input,
+            trackInput(track, p.body.translation(), p.grounded, s.tick, p.body.linvel()),
+          );
       }
-      const { z } = p.body.translation();
-      p.input.z = -1;
-      p.input.jump =
-        p.grounded &&
-        ((id === "hielo" ? z < -29 && z > -30 : z < -26 && z > -27) ||
-          (z < -35.7 && z > -37));
       s.step();
     }
-    assert.ok(
-      p.finish && !p.respawn,
-      JSON.stringify([p.body.translation(), p.respawn]),
+    assert.deepEqual(
+      players.filter((p) => !p.finish).map((p) => [p.slot, p.body.translation()]),
+      [],
     );
     s.dispose();
   });
 
-test("Órbita tropical completa tres vuelos y guarda el último muelle", () => {
-  const s = new Simulation("vuelo"),
-    p = s.add("p", 2);
-  let peak = 0;
-  for (let i = 0; i < 6500 && !p.finish; i++) {
-    if (follow(s, p)) {
+for (const [id, track] of Object.entries(tracksByMap))
+  test(id + " · cada punto de retorno tiene suelo y queda libre de trampas", () => {
+    const checkpoints = track.blocks.filter((b) => b.id.startsWith("checkpoint"));
+    assert.ok(checkpoints.length >= 2);
+    const walls = track.blocks.filter((b) => b.id.startsWith("wall"));
+    for (const block of checkpoints) {
+      const s = new Simulation(id),
+        p = s.add("p", 0);
+      for (let slot = 0; slot < 32; slot++) {
+        p.slot = slot;
+        p.body.setTranslation(
+          { x: block.center[0], y: 2.81, z: block.center[2] },
+          true,
+        );
+        p.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+        p.stunUntil = p.lockedUntil = 0;
+        // Contacto directo con la plaza, aunque un muro ocupe su centro.
+        p.returnPoint = undefined;
+        const half = block.size[2] / 2;
+        for (const x of [-4, 4, 0]) {
+          p.body.setTranslation(
+            { x: block.center[0] + x, y: 2.81, z: block.center[2] + half - 0.5 },
+            true,
+          );
+          s.step();
+          if (p.returnPoint) break;
+        }
+        const back = p.returnPoint;
+        assert.ok(back, block.id);
+        for (const w of walls)
+          assert.ok(
+            Math.abs(back.x - w.center[0]) > w.size[0] / 2 + 0.35 ||
+              Math.abs(back.z - w.center[2]) > w.size[2] / 2 + 0.35,
+            [block.id, w.id, slot].join(),
+          );
+        assert.ok(Math.abs(back.x - block.center[0]) < block.size[0] / 2);
+        assert.ok(Math.abs(back.z - block.center[2]) < half);
+        for (const h of track.obstacles)
+          for (let tick = 0; tick < h.period; tick++) {
+            const at = obstacleAt(h, tick);
+            const reach = h.kind === "rotor" ? h.size[0] / 2 : h.size[2] / 2;
+            assert.ok(
+              Math.abs(at.z - back.z) > reach + 0.35 ||
+                Math.abs(at.x - back.x) > h.size[0] / 2 + 0.35,
+              [block.id, h.kind, h.z, slot].join(),
+            );
+          }
+      }
+      const back = { ...p.returnPoint };
+      p.body.setTranslation({ x: 0, y: -6, z: back.z - 9 }, true);
       s.step();
-      continue;
+      assert.ok(Math.abs(p.body.translation().z - back.z) < 0.01);
+      for (let i = 0; i < 20; i++) s.step();
+      assert.ok(p.grounded && p.respawn === 1, block.id);
+      s.dispose();
     }
-    const { y, z } = p.body.translation();
-    peak = Math.max(y, peak);
-    p.input.z = -1;
-    p.input.jump =
-      p.grounded && [-56, -64, -158].some((edge) => z < edge && z > edge - 0.6);
-    s.step();
-  }
-  assert.ok(
-    p.finish && p.checkpoint === 3 && peak > 8 && !p.respawn,
-    JSON.stringify([p.body.translation(), p.checkpoint, p.respawn]),
-  );
-  assert.equal(p.turn, 1);
-  p.body.setTranslation({ x: 0, y: -6, z: -165 }, true);
+  });
+
+test("Pistas · el golpe empuja atrás y la cinta acelera", () => {
+  const s = new Simulation("pasarela"),
+    p = s.add("p", 0);
+  const hammer = tracksByMap.pasarela.obstacles.find((h) => h.kind === "gate");
+  const at = obstacleAt(hammer, s.tick + 1);
+  p.body.setTranslation({ x: at.x, y: 2.81, z: at.z }, true);
   s.step();
-  assert.equal(p.body.translation().z, 0);
+  s.step();
+  assert.ok(p.stunUntil > s.tick && p.body.linvel().z > 3);
+  p.body.setTranslation({ x: -3.5, y: 2.81, z: -87 }, true);
+  p.stunUntil = p.lockedUntil = 0;
+  p.input.z = -1;
+  for (let i = 0; i < 25; i++) s.step();
+  assert.ok(p.body.linvel().z < -9, JSON.stringify([p.body.translation(), p.body.linvel(), p.boosted]));
   s.dispose();
 });
-for (const map of ["senda", "fuga"])
+
+for (const map of ["fuga"])
   test(map + " · 32 corredores, rojo inmediato y ruta verde permanente", () => {
     const s = new Simulation(map);
     const players = Array.from({ length: 32 }, (_, i) => s.add(String(i), i));
@@ -165,7 +183,7 @@ for (const map of ["senda", "fuga"])
     for (let i = 0; i < 15; i++) s.step();
     assert.ok(players.every((p) => p.grounded));
     let last;
-    const rows = map === "senda" ? 14 : 42;
+    const rows = 42;
     const cols = gridColumns[map];
     for (let row = 0; row < rows; row++) {
       players.forEach((p, i) => {
@@ -179,7 +197,7 @@ for (const map of ["senda", "fuga"])
       const safe = Array.from({ length: cols }, (_, i) => i).filter(
         (i) => s.drops.get("tileGrid" + (row * cols + i)) === 0,
       );
-      assert.equal(safe.length, map === "senda" ? 2 : 3);
+      assert.equal(safe.length, 3);
       if (last) assert.ok(last.some((i) => safe.includes(i)));
       last = safe;
       players.forEach((p, i) => {
@@ -194,7 +212,7 @@ for (const map of ["senda", "fuga"])
     assert.equal(s.drops.size, rows * cols);
     assert.equal(
       [...s.drops.values()].filter((t) => t === 0).length,
-      rows * (map === "senda" ? 2 : 3),
+      rows * 3,
     );
     s.dispose();
   });
@@ -248,7 +266,7 @@ test("32 jugadores recorren Estampida hasta la meta tras las curvas", () => {
   s.dispose();
 });
 
-for (const map of ["senda", "fuga"])
+for (const map of ["fuga"])
   test(map + " · cruzar desde verde al borde de un hueco ya abierto", () => {
     const s = new Simulation(map);
     const green = (i) => s.safe.has("tileGrid" + i);
@@ -274,24 +292,6 @@ for (const map of ["senda", "fuga"])
     }
     s.dispose();
   });
-
-for (const map of ["vuelo", "pasarela"]) {
-  test(
-    "Caer antes de la meta conserva el último punto de retorno en " + map,
-    () => {
-      const s = new Simulation(map),
-        p = s.add("p", 0);
-      const { from, z } =
-        map === "vuelo" ? { from: 0, z: -146 } : circuits[map].turns[0];
-      p.body.setTranslation({ x: from, y: 2.81, z }, true);
-      for (let i = 0; i < 10; i++) s.step();
-      p.body.setTranslation({ x: from, y: -6, z: z - 4 }, true);
-      s.step();
-      assert.equal(p.body.translation().z, z);
-      s.dispose();
-    },
-  );
-}
 
 test("Estampida · desvíos obligatorios y retorno a la décima fila", () => {
   const s = new Simulation("fuga");

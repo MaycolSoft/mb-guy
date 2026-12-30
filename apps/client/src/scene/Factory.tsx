@@ -56,18 +56,29 @@ function glacier() {
       const x = block.center[0] + side * (block.size[0] / 2 + 4);
       const z = block.center[2];
       for (let j = 0; j < 3; j++) {
+        // Sin cristales atravesando las cubiertas vecinas del zigzag.
+        const cx = x + side * j,
+          cz = z + 3 * (j - 1);
+        if (
+          hielo.blocks.some(
+            (b) =>
+              Math.abs(cx - b.center[0]) < b.size[0] / 2 + 1.7 &&
+              Math.abs(cz - b.center[2]) < b.size[2] / 2 + 1.8,
+          )
+        )
+          continue;
         const height = 4 + ((i + j) % 4) * 1.6;
         const crystal = new OctahedronGeometry(1)
           .scale(1.65, height, 1.8)
           .rotateZ(side * (j - 1) * 0.24);
-        parts.push(part(crystal, colors[(i + j) % colors.length], x + side * j, 1, z + 3 * (j - 1)));
+        parts.push(part(crystal, colors[(i + j) % colors.length], cx, 1, cz));
       }
     }
   }
   return parts;
 }
 
-export function Factory({ mapId }: { mapId: "pasarela" | "hielo"; tick: () => number }) {
+export function Factory({ mapId }: { mapId: "pasarela" | "hielo" }) {
   const geometry = useMemo(() => {
     const parts = mapId === "pasarela" ? foundry() : glacier();
     const merged = mergeGeometries(parts);
