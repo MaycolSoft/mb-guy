@@ -1,0 +1,11 @@
+# Simulación
+
+Metros, segundos, Y vertical y avance hacia −Z. Las posiciones representan el centro de la cápsula. Valores iniciales ajustables tras pruebas.
+
+- Inicializar Rapier una vez por entorno antes de crear mundos. Gravedad −20 m/s². Paso fijo de 1/60 s con acumulador y máximo cinco pasos por actualización. Medir retrasos.
+- Cápsula dinámica de radio 0,35 m y semialtura del segmento 0,45 m. Bloquear rotaciones. Separar grupos para que jugadores atraviesen a otros jugadores y choquen con el escenario.
+- Normalizar dirección y aplicar velocidad horizontal de hasta 6 m/s conservando velocidad vertical. Detectar suelo con rayo descendente de 0,87 m desde el centro de la cápsula, excluir cuerpo propio y sensores, aceptar normales con Y ≥ 0,7. Salto de 8 m/s al pulsar en suelo. Una segunda pulsación durante ese salto fija la dirección, impulsa a 10 m/s horizontales y ajusta la velocidad vertical al intervalo de 4,5 a 6,5 m/s. Aterrizar o reaparecer reinicia la acción. Los lanzadores conservan su trayectoria.
+- Cada paso actualiza obstáculos cinemáticos, consume entradas, avanza Rapier, consulta contactos y sensores, procesa caídas y meta, y publica el estado. En 05 marcar finish hasta reaparecer. En 07 computar llegada solo durante carrera activa.
+- Tras caer por debajo de Y = −5, restaurar plaza inicial con velocidad cero y limpiar salto. Señalar una discontinuidad incrementando un contador respawn en el jugador para reiniciar interpolación.
+
+Pruebas de [avatar](phases/PHASE_03.md) y [pista](phases/PHASE_04.md), incluidos bordes y golpe lateral. Registrar penetraciones y pasos perdidos. El modelo visual se ajusta al cuerpo independientemente de su escala.

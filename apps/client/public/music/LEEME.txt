@@ -1,0 +1,8 @@
+Música propia para MB AIR WAR (opcional).
+
+Copia aquí un archivo llamado exactamente air.mp3 y recarga la página.
+Sonará en bucle en el hangar y el vuelo, en lugar del tema sintetizado.
+La ronda final y la victoria no cambian. Si lo quitas, vuelve el sintetizado.
+
+Usa solo música que tengas derecho a usar: lo que pongas aquí se publica
+con el juego. Mejor un archivo corto (menos de 3 minutos) para móvil.

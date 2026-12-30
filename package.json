@@ -1,0 +1,28 @@
+{
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w shared && npm run build -w server && npm run build -w client",
+    "typecheck": "npm run build -w shared && npm run typecheck --workspaces --if-present",
+    "dev": "npm run build -w shared && concurrently -k \"npm start -w server\" \"npm start -w client\"",
+    "test": "npm run build && node --test packages/shared/tests/*.mjs apps/server/tests/*.mjs",
+    "online": "npm run build && node scripts/online.mjs",
+    "serve": "node scripts/serve.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "cloudflared": "^0.9.0",
+    "concurrently": "^9",
+    "prettier": "^3",
+    "qrcode-terminal": "^0.12.0",
+    "typescript": "~5.9.3"
+  },
+  "overrides": {
+    "@pm2/io": {
+      "semver": "^7.8.6"
+    }
+  }
+}

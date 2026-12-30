@@ -1,0 +1,145 @@
+.raceHud {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  translate: -50% 0;
+  top: max(80px, calc(68px + env(safe-area-inset-top)));
+  box-sizing: border-box;
+  width: min(280px, 68%);
+  padding: 4px 11px 7px;
+  border: 1px solid #9fdaffab;
+  border-radius: 16px;
+  background: #172056dc;
+  box-shadow: 0 3px #191450;
+  color: white;
+  font:
+    13px "Lilita One",
+    system-ui;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.raceHudTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.raceHudTop b {
+  color: #ffde46;
+  font-size: 23px;
+  line-height: 1.15;
+  font-weight: 400;
+  animation: racePop 0.35s ease-out;
+}
+.raceHudTop b.lead {
+  text-shadow: 0 0 10px #ffb21c;
+}
+.raceHudTop small {
+  font-size: 12px;
+  letter-spacing: 0;
+  color: white;
+}
+.raceTrack {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 3px;
+}
+.raceLine {
+  position: relative;
+  flex: 1;
+  height: 7px;
+  margin-inline: 4px;
+  border-radius: 8px;
+  background: #0c1437;
+}
+.raceLine div {
+  height: 100%;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #24b1ff, #56ffcd);
+}
+.raceLine i {
+  position: absolute;
+  top: 50%;
+  translate: -50% -50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff7ab8;
+  box-shadow: 0 0 0 1px #0c1437;
+}
+.raceLine i.me {
+  width: 13px;
+  height: 13px;
+  background: #ffde46;
+  box-shadow:
+    0 0 0 2px white,
+    0 0 8px #ffde46;
+}
+.raceAlert {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  translate: -50% 0;
+  top: 64%;
+  padding: 6px 18px;
+  border: 3px solid white;
+  border-radius: 999px;
+  background: #5243bd;
+  color: white;
+  font:
+    clamp(19px, 5.5vmin, 32px) "Lilita One",
+    system-ui;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: racePop 0.45s cubic-bezier(0.2, 1.8, 0.4, 1);
+}
+.raceAlert.first {
+  background: linear-gradient(90deg, #ff9d00, #ff4f7b);
+}
+.raceAlert.goal {
+  background: linear-gradient(90deg, #00a86b, #1688e8);
+}
+.raceAlert.lost {
+  background: #c62f4c;
+}
+@keyframes racePop {
+  from {
+    scale: 0.4;
+  }
+}
+@media (orientation: landscape) {
+  .raceHud {
+    top: max(10px, env(safe-area-inset-top));
+    width: min(270px, 34%);
+    min-width: 210px;
+  }
+}
+@media (max-width: 720px) and (orientation: landscape) {
+  .raceHud {
+    top: 62px;
+  }
+}
+.turned .raceHud {
+  top: 14px;
+  width: 260px;
+}
+@media (max-width: 720px) and (orientation: portrait) {
+  .turned .raceHud {
+    top: 66px;
+  }
+}
+/* La barra ya está en el HUD: de la guía queda solo la flecha. */
+main:has(.raceHud) .guide {
+  padding: 4px;
+  font-size: 0;
+}
+main:has(.raceHud) .guide > div {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .raceHudTop b,
+  .raceAlert {
+    animation: none;
+  }
+}

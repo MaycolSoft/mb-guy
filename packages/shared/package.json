@@ -1,0 +1,18 @@
+{
+  "name": "shared",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js",
+    "./catalog": "./dist/catalog.js",
+    "./air": "./dist/air.js"
+  },
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@colyseus/schema": "^3",
+    "@dimforge/rapier3d-compat": "0.19.3"
+  }
+}

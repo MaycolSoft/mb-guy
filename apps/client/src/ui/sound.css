@@ -1,0 +1,44 @@
+button.audio {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  touch-action: manipulation;
+}
+header .audio + .audio {
+  margin-left: 0;
+}
+/* Nota tachada: la música está apagada. */
+button.audio.muted svg {
+  opacity: 0.6;
+  background: linear-gradient(
+    to top right,
+    transparent 44%,
+    currentColor 44% 56%,
+    transparent 56%
+  );
+}
+/* AIR WAR en vuelo: borde derecho, bajo la vida y sobre los disparos. */
+.airSound {
+  position: absolute;
+  right: var(--pad);
+  top: 92px;
+  display: flex;
+  gap: 6px;
+}
+.air .airSound button {
+  padding: 0;
+}
+@media (max-aspect-ratio: 1.12) {
+  .airSound {
+    top: 118px;
+    flex-direction: column;
+  }
+}
+.hangar > .airHangarSound button {
+  font-size: 13px;
+}
+:not(header) > button.audio {
+  margin-left: 0;
+}

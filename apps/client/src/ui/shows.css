@@ -1,0 +1,365 @@
+.hub.shows,
+.finale {
+  background:
+    repeating-radial-gradient(
+      ellipse at 12% 7%,
+      #ffffff05 0 45px,
+      transparent 46px 90px
+    ),
+    linear-gradient(145deg, #7046e8, #2631ae 53%, #1261b6);
+  font-family: "Lilita One", system-ui;
+  color: #fff;
+}
+.hub.shows {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 3dvh;
+}
+.shows h1 {
+  font: inherit;
+  font-size: clamp(24px, 6vmin, 58px);
+  margin: 0;
+  text-shadow: 0 4px #222061;
+  text-transform: uppercase;
+}
+.showCards {
+  width: min(100%, 1150px);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  height: min(100%, 450px);
+  gap: 1.8vw;
+}
+.showCards button {
+  flex-direction: column;
+  border: 3px solid #fff7;
+  box-shadow:
+    0 7px #151456,
+    inset 0 4px #fff4;
+  overflow: hidden;
+  transition: transform 0.22s;
+  gap: 1vmin;
+  padding: 2vmin;
+}
+.showCards button[aria-pressed="true"] {
+  border-color: #ffd239;
+  box-shadow:
+    0 0 0 3px #ffd239,
+    0 8px #151456;
+  transform: translateY(-5px);
+}
+.showCards button:hover {
+  transform: scale(1.035);
+}
+.showCards svg {
+  width: 100%;
+  min-height: 0;
+  flex: 1;
+}
+.showCards strong {
+  background: none;
+  border: none;
+  padding: 0;
+  color: white;
+  text-shadow: 0 0.12em #16145288;
+  font: inherit;
+  font-size: clamp(17px, 3.5vmin, 35px);
+  text-transform: uppercase;
+}
+.showCards span {
+  font: 700 clamp(11px, 1.9vmin, 17px)/1.2 system-ui;
+  min-height: 2.5em;
+  text-shadow: 0 1px 3px #191246;
+}
+.showActions {
+  display: flex;
+  gap: 14px;
+}
+.showActions button.gold {
+  font-size: clamp(16px, 3.4vmin, 30px);
+}
+@media (orientation: portrait) {
+  .showCards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: 1fr 1fr;
+    gap: 18px 12px;
+    height: min(100%, 770px);
+  }
+}
+.hub.lobby {
+  background:
+    radial-gradient(ellipse at 50% 36%, #ccfcff, transparent 49%),
+    linear-gradient(#2479ed, #46cde9 57%, #3561d5 85%, #452297);
+}
+.hub .launch .gold {
+  border: 3px solid #ffe790;
+  border-radius: 22px;
+}
+.hub .launch button:first-child {
+  background: linear-gradient(125deg, #161659, #5638bd);
+  border: 1px solid #ffffff88;
+}
+.hub .sheet,
+.showCards,
+.finale,
+.countPop {
+  animation: rise 0.32s ease-out;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    scale: 0.92;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+.finale {
+  position: absolute;
+  z-index: 12;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  padding: max(12px, env(safe-area-inset-top))
+    max(4%, env(safe-area-inset-right), env(safe-area-inset-left))
+    max(18px, env(safe-area-inset-bottom));
+  gap: 2vmin;
+}
+.finale h1,
+.finale .showActions {
+  grid-column: 1/-1;
+  text-align: center;
+  justify-content: center;
+  margin: 0;
+  align-items: center;
+}
+.finale h1 {
+  font: inherit;
+  font-size: clamp(25px, 7vmin, 64px);
+  text-shadow: 0 4px #281363;
+  color: #ffd239;
+}
+.finale button {
+  font: inherit;
+  min-height: 44px;
+  font-size: clamp(14px, 3vmin, 26px);
+  padding: 6px 12px;
+}
+.finale button:first-child {
+  background: #201868;
+  color: white;
+}
+.awards {
+  min-height: 0;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse, #e291ff77, transparent 68%);
+}
+.standings {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 8px;
+  background: #151253bf;
+  border-radius: 19px;
+  padding: 12px;
+  min-height: 0;
+}
+.standings b {
+  color: #ffdf56;
+  text-align: center;
+}
+.rows {
+  overflow: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+.rows > div {
+  display: grid;
+  grid-template-columns: 26px 28px minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 6px;
+  gap: 4px;
+  background: #ffffff16;
+  border-radius: 12px;
+  margin-bottom: 5px;
+}
+.rows span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rows img {
+  height: 28px;
+  width: 28px;
+  object-fit: cover;
+  border-radius: 50%;
+  background: #877af3;
+}
+.finale small,
+.countPop small,
+.shows small {
+  letter-spacing: 0;
+  color: inherit;
+}
+.finale h1,
+.shows h1 {
+  letter-spacing: 0;
+}
+.finale button:last-child {
+  color: #221354;
+}
+.awards strong {
+  background: none;
+  border: none;
+}
+.wardrobe .cards button {
+  background: radial-gradient(ellipse at 50% 52%, #50b6ff, #3a32b9);
+  transition: scale 0.18s;
+}
+.wardrobe .cards button[aria-pressed="true"] {
+  background: radial-gradient(#fcda44, #fa773e);
+  box-shadow:
+    inset 0 0 0 3px white,
+    0 4px #e64a45;
+}
+.wardrobe .cards button:hover {
+  scale: 1.03;
+}
+.wardrobe .cards img {
+  filter: drop-shadow(0 5px 2px #17145855);
+}
+
+.rows .mine {
+  background: #ffdf56;
+  color: #201868;
+}
+main:has(.finale) :is(header, .touch, .guide, .look) {
+  display: none;
+}
+.countPop {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  translate: -50% -50%;
+  pointer-events: none;
+  z-index: 4;
+  text-align: center;
+  color: white;
+  font: clamp(28px, 8vmin, 88px) "Lilita One";
+  text-shadow: 0 4px #312664;
+  -webkit-text-stroke: 0.06em #261b62;
+  paint-order: stroke;
+  white-space: nowrap;
+}
+.countPop small {
+  display: block;
+  color: #ffd239;
+  font-size: 0.52em;
+}
+.score.raceBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #9fdaffab;
+  box-shadow: 0 3px #191450;
+  font: clamp(12px, 2.5vmin, 19px) "Lilita One";
+}
+.raceBar span {
+  color: #85ffff;
+}
+.raceBar b {
+  color: #ffde46;
+}
+@media (orientation: portrait) {
+  .finale {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 30% minmax(0, 1fr) auto;
+  }
+}
+
+/* Resultados: estilo fiesta, colores vivos. */
+.finale {
+  background:
+    repeating-linear-gradient(-45deg, #ffffff14 0 36px, transparent 36px 72px),
+    linear-gradient(180deg, #19c3ff, #5b5cf6 55%, #c544e8);
+}
+.confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.confetti i {
+  position: absolute;
+  top: -20px;
+  width: 9px;
+  height: 15px;
+  border-radius: 3px;
+  animation: confetti linear infinite;
+}
+@keyframes confetti {
+  to {
+    transform: translateY(105vh) rotate(720deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .confetti {
+    display: none;
+  }
+}
+.finale h1 {
+  position: relative;
+  font-size: clamp(32px, 9vmin, 80px);
+  color: #fff23d;
+  -webkit-text-stroke: 8px #2b1470;
+  paint-order: stroke fill;
+  text-shadow: 0 7px #2b1470;
+  transform: rotate(-2deg);
+}
+.finale .awards,
+.finale .standings,
+.finale .showActions {
+  position: relative;
+}
+.finale .standings {
+  background: #fff;
+  border: 4px solid #2b1470;
+  box-shadow: 0 8px #2b1470;
+  color: #2b1470;
+}
+.finale .standings b {
+  color: #e0288f;
+}
+.finale .standings .rows > div {
+  background: #e9f4ff;
+  border-radius: 14px;
+}
+.finale .standings .rows > div.mine {
+  background: #ffe34d;
+  outline: 3px solid #2b1470;
+  outline-offset: -3px;
+}
+.finale .standings small {
+  color: inherit;
+}
+.finale .showActions button {
+  border: 3px solid #2b1470;
+  border-radius: 999px;
+  box-shadow: 0 6px #2b1470;
+  padding-inline: 26px;
+}
+.finale .showActions button:first-child {
+  background: #fff;
+  color: #2b1470;
+}
+.finale .showActions button:last-child {
+  background: #4dff88;
+  color: #2b1470;
+}
+.countPop.countBig {
+  font-size: clamp(72px, 24vmin, 220px);
+}
+.countBig small {
+  font-size: 0.28em;
+}

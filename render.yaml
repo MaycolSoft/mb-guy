@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: mb-guy
+    runtime: node
+    plan: free
+    region: virginia
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm run serve
+    healthCheckPath: /game/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"

@@ -1,0 +1,78 @@
+/* Solo en la portada y en carrera; en el resto no hay hueco libre. */
+.fsButton,
+.fsHint {
+  display: none;
+}
+body:has(.lobby) button.fsButton,
+body:has(main:not(.air)) button.fsButton {
+  display: grid;
+  place-items: center;
+  position: fixed;
+  z-index: 6;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #17275396;
+  color: white;
+  box-shadow: 0 2px 7px #18306940;
+  touch-action: manipulation;
+}
+body:has(.lobby) button.fsButton {
+  top: max(12px, env(safe-area-inset-top), 3dvh);
+  left: max(3vw, env(safe-area-inset-left), 14px);
+}
+/* En carrera: debajo del botón de cámara. */
+body:has(main:not(.air)) button.fsButton {
+  top: calc(134px + env(safe-area-inset-top));
+  right: max(5vw, env(safe-area-inset-right));
+}
+@media (orientation: portrait) {
+  body:has(main:not(.air)) button.fsButton {
+    top: calc(191px + env(safe-area-inset-top));
+  }
+}
+body:has(main.turned, main .panel, .finale) button.fsButton {
+  display: none;
+}
+body:has(.lobby) .fsHint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: fixed;
+  z-index: 50;
+  left: 50%;
+  top: 34%;
+  translate: -50% 0;
+  width: min(330px, 90%);
+  padding: 12px 12px 12px 16px;
+  border: 3px solid #ffe735;
+  border-radius: 20px;
+  background: #222765;
+  color: white;
+  font: 700 15px/1.35 system-ui;
+}
+.fsHint button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+/* App instalada con barra de estado translúcida: AIR WAR empieza debajo. */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  body:has(.air) {
+    background: #101f52;
+  }
+  .air {
+    margin-top: env(safe-area-inset-top);
+    height: calc(100dvh - env(safe-area-inset-top));
+  }
+  .air .airActions {
+    top: 10px;
+  }
+}

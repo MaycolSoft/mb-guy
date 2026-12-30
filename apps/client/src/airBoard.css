@@ -1,0 +1,117 @@
+/* Marcador en vivo: botón bajo el radar y panel por encima de los mandos. */
+.air .airBoardToggle {
+  position: absolute;
+  right: 16px;
+  top: calc(82px + 2 * clamp(35px, 10.5vmin, 61px));
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  touch-action: manipulation;
+}
+.airBoard {
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  left: 50%;
+  transform: translateX(-50%);
+  top: max(8px, env(safe-area-inset-top));
+  /* Apaisado: entre palanca y disparos, sobre flaps y bengalas. */
+  width: min(
+    360px,
+    100% - 2 * (var(--pad) + 2 * clamp(57px, 16vmin, 84px) + 17px)
+  );
+  max-height: calc(100% - var(--low) - 72px - env(safe-area-inset-top));
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 0 10px 8px;
+  text-align: center;
+  background: #101f52e6;
+  border: 1px solid #83e4ffab;
+  border-radius: 18px;
+}
+/* Vertical: deja libres palanca, maniobras, disparos y emotes. */
+@media (max-aspect-ratio: 1.12) {
+  .airBoard {
+    left: 60px;
+    right: 12px;
+    transform: none;
+    width: auto;
+    max-width: 420px;
+    margin-inline: auto;
+    top: calc(62px + env(safe-area-inset-top));
+    max-height: calc(
+      100% - 62px - env(safe-area-inset-top) - var(--low) -
+        clamp(114px, 32vmin, 168px) - 82px
+    );
+  }
+}
+.airBoard header {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  background: #101f52;
+}
+.airBoardTeams {
+  display: flex;
+  justify-content: space-around;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding-bottom: 4px;
+}
+.airBoard [data-team="0"] {
+  color: #71d8ff;
+}
+.airBoard [data-team="1"] {
+  color: #ff8a93;
+}
+.airBoard table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font: 600 13px system-ui;
+  text-align: left;
+}
+.airBoard th {
+  color: #9feaff;
+  font-size: 11px;
+}
+.airBoard th,
+.airBoard td {
+  padding: 3px 2px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.airBoard th:first-child {
+  width: 26px;
+}
+.airBoard th:nth-child(3):not(:last-child) {
+  width: 46px;
+}
+.airBoard th:last-child {
+  width: 40px;
+}
+.airBoard td:last-child,
+.airBoard th:last-child {
+  text-align: right;
+}
+.airBoard tr.human {
+  background: #ffffff1f;
+  color: #ffdf4d;
+}
+.airBoard tr.mine {
+  background: #ffcb33;
+  color: #19204a;
+}
+.airBoard tr.mine td {
+  color: #19204a;
+}
+.airBoard > small {
+  color: #9feaff;
+  font: 12px system-ui;
+}

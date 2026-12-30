@@ -1,0 +1,276 @@
+/* Aviso de racha: centrado bajo los avisos de sala, sin capturar toques.
+   Solo se animan transform y opacity. */
+.airStreak {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: calc(22% + 92px);
+  width: 92%;
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+  animation: airStreakOut 2.4s linear forwards;
+  --size: clamp(28px, 8vmin, 54px);
+  --from: #fff;
+  --to: #35e6ff;
+  --glow: #008cff;
+}
+.airStreak.level2 {
+  --size: clamp(31px, 9vmin, 62px);
+  --from: #fff86b;
+  --to: #ff9a00;
+  --glow: #ff6a00;
+}
+.airStreak.level3 {
+  --size: clamp(33px, 10vmin, 70px);
+  --from: #ffe25a;
+  --to: #ff2455;
+  --glow: #ff0040;
+}
+.airStreak.level4 {
+  --size: clamp(34px, 11vmin, 80px);
+  --from: #6dfff0;
+  --to: #ff35d8;
+  --glow: #a42cff;
+}
+.airStreak b {
+  position: relative;
+  display: block;
+  font-size: var(--size);
+  font-weight: 400;
+  line-height: 1.05;
+  text-transform: uppercase;
+  filter: drop-shadow(0 3px 0 #101f52) drop-shadow(0 0 10px var(--glow));
+  animation: airPunch 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.airStreak b span {
+  display: inline-block;
+  padding: 0 6px;
+  background: linear-gradient(var(--from) 25%, var(--to) 80%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+.airFlash,
+.airRays {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 190px;
+  height: 190px;
+  margin: -95px;
+  border-radius: 50%;
+}
+.airFlash {
+  background: radial-gradient(circle, #fff, var(--glow) 30%, transparent 68%);
+  opacity: 0;
+  animation: airFlash 0.6s ease-out;
+}
+.airRays {
+  background: repeating-conic-gradient(
+    var(--to) 0 7deg,
+    transparent 7deg 30deg
+  );
+  -webkit-mask: radial-gradient(circle, #000, transparent 68%);
+  mask: radial-gradient(circle, #000, transparent 68%);
+  opacity: 0;
+}
+.level3 .airRays,
+.level4 .airRays {
+  animation: airRays 2.4s linear;
+}
+.airSpark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 16px;
+  margin: -8px -3px;
+  border-radius: 4px;
+  background: var(--to, #ffd83d);
+  opacity: 0;
+  animation: airSpark 0.9s ease-out;
+}
+.airSpark:nth-child(even) {
+  background: var(--from, #fff);
+  animation-duration: 1.2s;
+}
+@keyframes airPunch {
+  0% {
+    opacity: 0;
+    transform: scale(3) rotate(-8deg);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(0.82) rotate(2deg);
+  }
+  70% {
+    transform: scale(1.12) rotate(-1deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes airStreakOut {
+  0%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes airFlash {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  30% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+@keyframes airRays {
+  0% {
+    opacity: 0;
+    transform: rotate(0) scale(0.4);
+  }
+  15%,
+  60% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(120deg) scale(1.15);
+  }
+}
+@keyframes airSpark {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--a)) translateY(-20px);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(calc(-1 * var(--d))) scale(0.3);
+  }
+}
+
+/* Resultados */
+.airMedals {
+  display: grid;
+  gap: 6px;
+  padding: 4px;
+  overflow: hidden;
+}
+.airMedals ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.airMedals li {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(#fff27a, #ff9d00);
+  color: #2a174f;
+  border: 2px solid #fff6c4;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 0.95em;
+  box-shadow: 0 0 12px #ffb300aa;
+  animation: airMedal 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.airMedals li:nth-child(2) {
+  background: linear-gradient(#8ffcff, #16a8ff);
+}
+.airMedals li:nth-child(3) {
+  background: linear-gradient(#ffb0e8, #ff3f9e);
+}
+.airMedals li:nth-child(4) {
+  background: linear-gradient(#b9ff9a, #1fd36f);
+}
+/* Destello que cruza cada medalla. */
+.airMedals li::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 35%, #fffc, transparent 65%);
+  transform: translateX(-110%);
+  animation: airShine 2.6s 1.6s ease-in-out infinite;
+}
+.airMedals small {
+  color: #9feaff;
+}
+.airRecord {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  padding: 10px 6px;
+  border: 2px solid #ffe45c;
+  border-radius: 16px;
+  background: linear-gradient(120deg, #7b1fd6, #e5235f, #ff8a00);
+  box-shadow: 0 0 16px #ff3d7faa;
+  animation: airMedal 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.airRecord b {
+  position: relative;
+  color: #fff27a;
+  font-size: 1.35em;
+  font-weight: 400;
+  text-shadow: 0 3px 0 #3b0d63;
+  animation: airBeat 0.9s ease-in-out infinite alternate;
+}
+.airMedals .airRecord small {
+  position: relative;
+  color: white;
+}
+.airRecord .airSpark {
+  --from: #fff;
+  animation: airSpark 1.4s 1s ease-out infinite;
+}
+@keyframes airMedal {
+  0% {
+    opacity: 0;
+    transform: scale(1.7) rotate(-10deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(0.9) rotate(2deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes airShine {
+  30%,
+  100% {
+    transform: translateX(110%);
+  }
+}
+@keyframes airBeat {
+  to {
+    transform: scale(1.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .airStreak,
+  .airStreak b,
+  .airMedals li,
+  .airRecord,
+  .airRecord b {
+    animation: none;
+  }
+  .airFlash,
+  .airRays,
+  .airSpark,
+  .airMedals li::after {
+    display: none;
+  }
+}

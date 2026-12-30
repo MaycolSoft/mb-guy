@@ -1,0 +1,13 @@
+services:
+  server:
+    build:
+      context: .
+      target: server
+  client:
+    build:
+      context: .
+      target: client
+    environment:
+      GAME_SERVER: http://server:2567
+    ports: ["5173:5173"]
+    depends_on: [server]

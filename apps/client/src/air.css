@@ -1,0 +1,465 @@
+.air {
+  overflow: hidden;
+  touch-action: none;
+  color: white;
+  font:
+    clamp(14px, 2.4vmin, 22px) "Lilita One",
+    sans-serif;
+  --pad: max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --low: max(14px, env(safe-area-inset-bottom));
+}
+.air canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+.air button,
+.airStick,
+.airScore,
+.airLife,
+.airResult,
+.airSpin {
+  background: #101f52d9;
+  color: white;
+  border: 1px solid #ffffff66;
+  border-radius: 16px;
+  box-shadow: 0 4px 0 #0f235e77;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font: inherit;
+  padding: 6px 12px;
+  min-height: 38px;
+  touch-action: none;
+}
+.air button:active {
+  transform: scale(0.94);
+}
+.air .airShare {
+  background: #086575;
+  padding: 6px;
+  font-size: 14px;
+}
+.air .airActions {
+  display: flex;
+  gap: 6px;
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  left: var(--pad);
+}
+.hangar,
+.airResult {
+  position: absolute;
+  right: var(--pad);
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(43%, 510px);
+  background: linear-gradient(130deg, #112967ee, #181447f7);
+  border-radius: 24px;
+  box-shadow:
+    0 10px 40px #00185d59,
+    inset 0 2px #ffffff55;
+  padding: clamp(10px, 3vmin, 28px);
+  display: grid;
+  gap: clamp(5px, 1.55dvh, 18px);
+  text-align: center;
+}
+.hangar strong {
+  font-size: clamp(30px, 6.4vmin, 68px);
+  transform: skew(-9deg);
+  text-shadow: 0 4px #2444a4;
+}
+.hangar i {
+  color: #ffcb33;
+}
+.hangar small,
+.hangar span {
+  color: #9feaff;
+}
+.hangar > div {
+  display: flex;
+  gap: 6px;
+}
+.hangar > div button {
+  flex: auto;
+  padding: 4px;
+  background: #4355a8;
+}
+.hangar button[aria-pressed="true"] {
+  background: linear-gradient(#47f0ff, #00acfa);
+  color: #142655;
+}
+.air .takeoff {
+  background: linear-gradient(#fff17a, #ffa700);
+  color: #23194c;
+  font-size: 1.6em;
+  box-shadow: 0 5px #e46416;
+}
+.airSpin,
+.airKeys {
+  position: absolute;
+  bottom: var(--low);
+  left: 27%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.airLife {
+  position: absolute;
+  top: 12px;
+  right: var(--pad);
+  flex-direction: column;
+  font-size: 13px;
+}
+.airLife progress {
+  height: 7px;
+  width: 100px;
+  accent-color: #20ffae;
+}
+.airScore {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.airStick,
+.airFire {
+  position: absolute;
+  bottom: var(--low);
+}
+.airStick {
+  left: var(--pad);
+  width: clamp(110px, 32vmin, 170px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #12225377;
+  border: 3px solid white;
+  padding: 0;
+}
+.airStick b {
+  width: 39%;
+  aspect-ratio: 1;
+  background: white;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.airFire {
+  right: var(--pad);
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 9px;
+}
+.airFire button {
+  width: clamp(57px, 16vmin, 84px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 13px;
+  padding: 0;
+}
+.airFire button:last-child {
+  background: linear-gradient(#ff9763, #ed204f);
+}
+.airResult {
+  left: 50%;
+  right: auto;
+  transform: translate(-50%, -50%);
+}
+.airKeys {
+  left: 50%;
+  font: bold 13px system-ui;
+  text-shadow: 0 1px 4px navy;
+}
+@media (pointer: coarse), (max-width: 890px) {
+  .airKeys {
+    display: none;
+  }
+}
+@media (max-height: 440px) {
+  .hangar {
+    gap: 5px;
+    padding: 10px;
+  }
+  .hangar small {
+    display: none;
+  }
+  .air button {
+    min-height: 36px;
+  }
+}
+@media (max-aspect-ratio: 1.12) {
+  .hangar {
+    width: min(94%, 460px);
+    right: 50%;
+    top: auto;
+    bottom: var(--low);
+    transform: translateX(50%);
+    gap: 6px;
+    padding: 12px;
+  }
+  .airSpin {
+    top: 12px;
+    right: 12px;
+    left: auto;
+    bottom: auto;
+    transform: none;
+  }
+  .airScore {
+    top: 72px;
+  }
+  .airResult {
+    width: 75%;
+  }
+}
+.hangar strong {
+  background: none;
+  border: none;
+  padding: 0;
+}
+.air .radar {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.hangar i {
+  background: none;
+}
+.air .airFlare {
+  position: absolute;
+  right: calc(var(--pad) + clamp(114px, 32vmin, 168px) + 18px);
+  bottom: var(--low);
+  padding: 6px;
+  flex-direction: column;
+  font-size: 13px;
+  min-width: 66px;
+  background: #195ab7;
+}
+.air .airGyro {
+  position: absolute;
+  left: var(--pad);
+  top: 65px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.air .airGyro button {
+  padding: 4px 8px;
+  font-size: 12px;
+}
+.air .airGyro button[aria-pressed="true"] {
+  background: #007e88;
+}
+.airNotice {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 58px;
+  pointer-events: none;
+  border-radius: 24px;
+  background: #122455dc;
+  padding: 5px 12px;
+  white-space: nowrap;
+}
+.airNotice:empty {
+  display: none;
+}
+.air .danger {
+  background: #c51d46;
+  box-shadow: 0 0 14px #ff5037;
+}
+@media (max-width: 540px) {
+  .airNotice {
+    top: 116px;
+  }
+  .air .airFlare {
+    right: var(--pad);
+    bottom: calc(var(--low) + clamp(114px, 32vmin, 168px) + 18px);
+  }
+}
+@media (max-width: 1150px) {
+  .airKeys {
+    display: none;
+  }
+}
+.air .airGain {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #a8faff;
+  font-size: 14px;
+}
+.airGain input {
+  flex: 1;
+  min-width: 0;
+  width: 60px;
+  height: 44px;
+  accent-color: #46eaff;
+  touch-action: none;
+}
+.airGain output {
+  width: 42px;
+}
+.air button {
+  min-height: 44px;
+  min-width: 44px;
+}
+.air .hangar {
+  max-height: calc(100dvh - 20px);
+  overflow: auto;
+  touch-action: pan-y;
+}
+.air .airLife,
+.air .airScore,
+.air .airFire button,
+.air .airFlare {
+  background: linear-gradient(155deg, #153e70ed, #091934e6);
+  border: 1px solid #83e4ffab;
+  box-shadow:
+    inset 0 2px #ffffff26,
+    0 4px 9px #02163055;
+}
+.air .airLife {
+  gap: 2px;
+  font: 700 12px system-ui;
+}
+.airLife small {
+  color: #71f2ff;
+  font-size: 12px;
+}
+.air .airStick {
+  background: radial-gradient(
+    circle,
+    #62e3ff55 32%,
+    #0a245299 34% 63%,
+    #5ae5ff77 65%,
+    #102d58aa 67%
+  );
+  border: 2px solid #c5faffbb;
+}
+.airStick b {
+  background: linear-gradient(#f7ffff, #61d7ff);
+  box-shadow: 0 4px 7px #06224e99;
+}
+.air .airFire button:last-child {
+  background: linear-gradient(#ffab54, #ed2148);
+  border: 2px solid #ffe7ca;
+}
+.air .airFlare.danger {
+  background: #c51d46;
+}
+@media (max-height: 440px) {
+  .air .hangar span,
+  .air .hangar strong {
+    display: none;
+  }
+  .air .hangar {
+    gap: 4px;
+  }
+  .air .airGain {
+    font-size: 12px;
+  }
+}
+@media (max-width: 540px) {
+  .air .airScore {
+    font-size: 12px;
+    top: 70px;
+    left: 47%;
+    padding: 4px 6px;
+  }
+  .air .airGyro {
+    top: 118px;
+  }
+}
+
+.air .airResult {
+  z-index: 3;
+  max-height: calc(100dvh - 20px);
+  overflow: auto;
+  touch-action: pan-y;
+}
+.airInvite {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  width: min(320px, 92%);
+  max-height: calc(100dvh - 20px);
+  overflow: auto;
+  touch-action: pan-y;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  text-align: center;
+  background: #101f52f2;
+  border: 1px solid #83e4ffab;
+  border-radius: 18px;
+}
+.airInvite .onlineList {
+  text-align: left;
+  max-height: min(200px, 40dvh);
+}
+.airGo .takeoff {
+  flex: 3;
+}
+.airInviteTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+/* Flaps y maniobras: sobre la palanca; en apaisado, a su derecha. */
+.airMoves {
+  position: absolute;
+  left: var(--pad);
+  bottom: calc(var(--low) + clamp(110px, 32vmin, 170px) + 12px);
+  display: flex;
+  gap: 8px;
+}
+.air .airMoves button {
+  width: 52px;
+  height: 52px;
+  flex-direction: column;
+  gap: 1px;
+  padding: 0;
+  font-size: 12px;
+  background: linear-gradient(155deg, #153e70ed, #091934e6);
+  border: 1px solid #83e4ffab;
+}
+.air .airMoves button[aria-pressed="true"] {
+  background: #007e88;
+}
+.air .airMoves button:disabled {
+  opacity: 0.55;
+}
+@media (max-height: 440px) and (min-aspect-ratio: 1.12) {
+  .airMoves {
+    left: calc(var(--pad) + clamp(110px, 32vmin, 170px) + 12px);
+    bottom: var(--low);
+  }
+}
+/* Pinturas del hangar: ocho muestras en una fila, también en móvil estrecho. */
+.air .hangar > .airPaints {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+}
+.air .hangar .airPaints button {
+  min-width: 0;
+  min-height: 40px;
+  padding: 0;
+  border: 2px solid #ffffff55;
+  color: white;
+  font-weight: 900;
+  text-shadow:
+    0 0 3px #000,
+    0 0 3px #000;
+}
+.air .hangar .airPaints button[aria-pressed="true"] {
+  border: 3px solid white;
+}

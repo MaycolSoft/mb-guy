@@ -1,0 +1,201 @@
+/* Sala de espera: hoja oscura con Iniciar siempre visible. */
+.panel.roomCard {
+  top: auto;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(400px, calc(100% - 20px));
+  max-height: calc(100% - 76px - env(safe-area-inset-top));
+  padding: 14px;
+  border: 0;
+  border-radius: 26px;
+  background: linear-gradient(150deg, #233f91f5, #1b1650fa);
+  box-shadow:
+    inset 0 2px #fff4,
+    0 12px 30px #0b0f3a80;
+  color: white;
+  font:
+    400 16px/1.1 "Lilita One",
+    system-ui;
+}
+.roomCard div {
+  white-space: normal;
+  overflow: visible;
+  font-size: inherit;
+}
+.roomCard button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(#537cef, #3645bf);
+  box-shadow: inset 0 2px #fff3;
+  color: white;
+  font: inherit;
+  touch-action: manipulation;
+}
+.roomCard .roomHead {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+}
+.roomCard h2 {
+  margin: 0;
+  min-width: 0;
+  font: inherit;
+  font-size: 24px;
+  color: #ffe33b;
+}
+.roomCard .roomCode {
+  flex: none;
+  text-align: center;
+  background: #0d1440;
+  border-radius: 14px;
+  padding: 5px 12px;
+  user-select: text;
+}
+.roomCode span {
+  display: block;
+  font-size: 11px;
+  color: #a9c4ff;
+}
+.roomCode b {
+  font-weight: 400;
+  font-size: 22px;
+  letter-spacing: 3px;
+}
+.roomCard .roomBody {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  touch-action: pan-y;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.roomBody > * {
+  flex: none;
+}
+.roomPlayers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  max-height: 92px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.roomPlayers li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 5px 11px;
+  border-radius: 99px;
+  background: #ffffff1f;
+}
+.roomPlayers li.me {
+  background: #28e8cf;
+  color: #12245d;
+}
+.roomPlayers li.bots {
+  color: #a9c4ff;
+}
+.roomCard .roomActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.roomActions .onlineList {
+  grid-column: 1/-1;
+  order: 1;
+}
+.roomCard .roomEmotes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.roomCard .roomEmotes button {
+  background: #ffffff1a;
+  font-size: 22px;
+}
+.roomCard .roomStart {
+  flex: none;
+  min-height: 60px;
+  margin-bottom: 4px;
+  border-radius: 18px;
+  background: linear-gradient(#fff37b, #ffb814);
+  box-shadow:
+    inset 0 3px #fff,
+    0 4px #a85f00;
+  color: #182354;
+  font-size: 28px;
+}
+.roomCard .roomStart:disabled {
+  font-size: 20px;
+  opacity: 0.65;
+}
+.roomCard .roomWait {
+  flex: none;
+  text-align: center;
+  padding: 14px;
+  border-radius: 18px;
+  background: #0d1440;
+  font-size: 18px;
+}
+.roomWait b {
+  font-weight: 400;
+  color: #ffe33b;
+}
+/* Los emotes van dentro de la sala. */
+main:has(.roomCard) .emotes {
+  display: none;
+}
+@media (orientation: landscape) {
+  .panel.roomCard {
+    left: auto;
+    right: max(10px, env(safe-area-inset-right));
+    top: 62px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    transform: none;
+    width: min(380px, 50%);
+    max-height: none;
+    gap: 7px;
+    padding: 10px;
+  }
+  .roomCard .roomBody {
+    flex-grow: 1;
+    gap: 7px;
+  }
+  .roomCard .roomStart {
+    min-height: 50px;
+  }
+}
+/* Vista girada: misma columna lateral. */
+.turned .panel.roomCard {
+  left: auto;
+  right: 10px;
+  top: 62px;
+  bottom: 8px;
+  transform: none;
+  width: min(380px, 50%);
+  max-height: none;
+}
+/* Antes de arrancar se gira la cámara desde toda la pantalla. */
+main:has(.preStart) .look {
+  left: 0;
+}
