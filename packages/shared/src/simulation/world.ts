@@ -12,6 +12,7 @@ import {
 import { spawn, direction, idle, canRoll, recoveryTicks, rollTicks } from "./player.js";
 import {
   layouts,
+  tracksByMap,
   hazards,
   circuits,
   type Hazard,
@@ -26,6 +27,7 @@ import {
   restoreTicks,
   barrierX,
 } from "../maps/pasarela.js";
+import { obstacleAt, type Obstacle } from "../maps/track.js";
 export const ready = R.init();
 function player(world: R.World, slot: number) {
   const p = spawn(slot);
@@ -57,6 +59,8 @@ function player(world: R.World, slot: number) {
     sliding: false,
     flying: false,
     checkpoint: 0,
+    returnPoint: undefined as { x: number; y: number; z: number } | undefined,
+    boosted: false,
     turn: -1,
     respawn: 0,
     finish: false,
@@ -68,7 +72,7 @@ export class Simulation {
   tick = 0;
   private elapsed = 0;
   private barrierZ = -38;
-  private obstacles: { h: Hazard; body: R.RigidBody }[] = [];
+  private obstacles: { h: Hazard | Obstacle; body: R.RigidBody }[] = [];
   moving!: R.RigidBody;
   goal!: R.Collider;
   drops = new Map<string, number>();
@@ -81,27 +85,24 @@ export class Simulation {
     previousLane?: number,
   ) {
     this.world.timestep = 1 / 60;
-    if (!battle && (mapId === "senda" || mapId === "fuga")) {
-      const width = mapId === "senda" ? 2 : 3;
+    if (!battle && mapId === "fuga") {
+      const width = 3;
       const columns = gridColumns[mapId],
         lefts = columns - width + 1;
       const random = (n: number) => Math.floor(Math.random() * n);
-      let column = random(9 - width);
-      if (mapId === "fuga") {
+      let column;
         // Salida en la zona central, distinta de la ronda anterior.
         column =
           previousLane === undefined
             ? 3 + random(8)
             : 3 + ((previousLane - 2 + random(7)) % 8);
-      }
       let bend = column,
         paused = true;
       const rows =
-        gridRows[mapId] + (mapId === "fuga" ? finalBoard.rows : 0);
+        gridRows.fuga + finalBoard.rows;
       for (let row = 0; row < rows; row++) {
         if (row === gridRows[mapId]) bend = column = random(lefts);
-        if (mapId === "fuga") {
-          // Destinos lejanos al azar, con alguna parada corta: ningún carril
+        // Destinos lejanos al azar, con alguna parada corta: ningún carril
           // recto sirve y la ruta no se puede adivinar.
           let turned = false;
           if (column === bend) {
@@ -112,19 +113,14 @@ export class Simulation {
           const pause: boolean = !paused && !turned && Math.random() < 0.2;
           if (row > 0 && row !== gridRows.fuga && !pause) column += Math.sign(bend - column);
           paused = pause || turned;
-        } else {
-          column = Math.max(
-            0,
-            Math.min(8 - width, column + (Math.random() < 0.5 ? -1 : 1)),
-          );
-        }
         for (let i = 0; i < width; i++)
           this.safe.add("tileGrid" + (columns * row + column + i));
       }
     }
     if (battle) this.world.gravity = { x: 0, y: -24, z: 0 };
-    for (const h of battle ? sweepers : hazards(mapId)) {
-      const { x, y, z, yaw } = obstaclePose(h, 0, battle);
+    const obstacles = battle ? sweepers : mapId === "fuga" ? hazards(mapId) : tracksByMap[mapId].obstacles;
+    for (const h of obstacles) {
+      const { x, y, z, yaw } = "period" in h ? obstacleAt(h, 0) : obstaclePose(h, 0, battle);
       const body = this.world.createRigidBody(
         R.RigidBodyDesc.kinematicPositionBased()
           .setTranslation(x, y, z)
@@ -145,14 +141,14 @@ export class Simulation {
               w: Math.SQRT1_2,
             })
           : h.kind === "roller"
-            ? R.ColliderDesc.cylinder(d / 2, 0.5).setRotation({
+            ? R.ColliderDesc.cylinder(d / 2, w / 2).setRotation({
                 x: Math.SQRT1_2,
                 y: 0,
                 z: 0,
                 w: Math.SQRT1_2,
               })
             : R.ColliderDesc.cuboid(w / 2, height / 2, d / 2)
-        ).setFriction(0.2),
+        ).setFriction(0.2).setSensor("period" in h && h.kind !== "lift"),
         body,
       );
       this.obstacles.push({ h, body });
@@ -227,7 +223,7 @@ export class Simulation {
         body.setEnabled(false);
         continue;
       }
-      const { x, y, z, yaw } = obstaclePose(h, this.tick, this.battle);
+      const { x, y, z, yaw } = "period" in h ? obstacleAt(h, this.tick) : obstaclePose(h, this.tick, this.battle);
       body.setNextKinematicTranslation({ x, y, z });
       if (h.kind === "rotor")
         body.setNextKinematicRotation({
@@ -272,7 +268,7 @@ export class Simulation {
       let belt = 0,
         drift = 0,
         bounce = 0;
-      let pace = this.battle ? 7.35 : p.sliding ? 8 : 6;
+      let pace = this.battle ? 7.35 : p.sliding ? 8 : p.boosted ? 10 : 6;
       if (!this.battle && this.mapId === "fuga") {
         const pos = p.body.translation();
         if (pos.z > -150) pace = 6.85;
@@ -361,6 +357,17 @@ export class Simulation {
     for (const p of this.players.values()) {
       if (!p.body.isEnabled()) continue;
       const pos = p.body.translation();
+      if (!this.battle && this.mapId !== "fuga" && !p.finish && p.lockedUntil <= this.tick) {
+        for (const { h, body } of this.obstacles) {
+          if (h.kind === "lift" || Math.abs(pos.z - h.z) > h.size[0] + 1) continue;
+          if (!this.world.intersectionPair(body.collider(0), p.body.collider(0))) continue;
+          // Impacto breve, con empuje hacia atrás y sin encadenar golpes.
+          p.body.setLinvel({ x: 0, y: 3, z: 7 }, true);
+          p.stunUntil = p.lockedUntil = this.tick + 21;
+          p.canDive = p.diving = false;
+          break;
+        }
+      }
       const hit = this.world.castRayAndGetNormal(
         new R.Ray(pos, { x: 0, y: -1, z: 0 }),
         0.87,
@@ -383,7 +390,11 @@ export class Simulation {
         if (id === "plaza2") p.lastBoard = true;
         if (id.startsWith("turn"))
           p.turn = Math.max(p.turn, Number(id.slice(4)));
-        if (id.startsWith("dock")) p.checkpoint = Number(id.slice(4)) + 1;
+        if (id.startsWith("checkpoint")) {
+          const center = hit.collider.translation();
+          p.returnPoint = { x: center.x + (p.slot % 8 - 3.5) * 0.65, y: center.y + 1.36, z: center.z + 2 };
+        }
+        p.boosted = id.startsWith("boost");
         if (id.startsWith("pad")) {
           p.flying = true;
           p.grounded = false;
@@ -417,9 +428,9 @@ export class Simulation {
         pos.y <= 2.87 &&
         p.body.linvel().y < 3
       ) {
-        const columns = gridColumns[this.mapId as "senda" | "fuga"];
+        const columns = gridColumns.fuga;
         const col = Math.floor((pos.x + 1.5 * columns) / 3);
-        const row = rowAt(this.mapId as "senda" | "fuga", pos.z);
+        const row = rowAt("fuga", pos.z);
         const id = "tileGrid" + (row * columns + col);
         trap =
           row >= 0 &&
@@ -448,11 +459,13 @@ export class Simulation {
         const back = this.battle ? start(p.slot) : spawn(p.slot);
         p.grace = p.slideUntil = p.lockedUntil = p.stunUntil = 0;
         if (p.finish) {
+          p.returnPoint = undefined;
           p.turn = -1;
           p.checkpoint = 0;
           p.lastBoard = false;
         }
-        if (p.lastBoard) {
+        if (p.returnPoint) Object.assign(back, p.returnPoint);
+        else if (p.lastBoard) {
           Object.assign(back, {
             x: (p.slot % 8) - 3.5,
             y: 2.86,
@@ -478,7 +491,7 @@ export class Simulation {
         p.respawn++;
         p.canDive = false;
         p.diving = false;
-        p.sliding = false;
+        p.boosted = p.sliding = false;
         p.grounded = false;
         p.finish = false;
         p.input = idle();
@@ -519,7 +532,7 @@ export class Simulation {
   // Solo la simulación del servidor orienta al bot. No replicar casillas ocultas.
   /** Alguna casilla segura a menos de 35 cm del centro del corredor. */
   private onSafe({ x, z }: { x: number; z: number }) {
-    const map = this.mapId as "senda" | "fuga",
+    const map = "fuga",
       columns = gridColumns[map];
     return [
       [0.35, 0],
@@ -539,7 +552,7 @@ export class Simulation {
   }
   crossing(row: number) {
     const options: number[] = [];
-    const columns = gridColumns[this.mapId as "senda" | "fuga"];
+    const columns = gridColumns.fuga;
     for (let i = 0; i < columns; i++)
       if (
         this.safe.has("tileGrid" + (row * columns + i)) &&

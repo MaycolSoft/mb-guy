@@ -8,6 +8,8 @@ import {
   gridColumns,
   finalBoard,
   steer,
+  tracksByMap,
+  trackInput,
   idle,
   crates,
   crusherAutopilot,
@@ -404,9 +406,13 @@ export class Round {
       return;
     }
     const map = sim.mapId;
+    if (map !== "fuga") {
+      Object.assign(a, trackInput(tracksByMap[map], v, p.grounded, sim.tick));
+      return;
+    }
     const lane = driver?.line ?? 0;
-    if (map === "fuga" && this.lastBoard(id, p, level)) return;
-    const gate = map === "fuga" && crusherAutopilot(x, z, sim.tick);
+    if (this.lastBoard(id, p, level)) return;
+    const gate = crusherAutopilot(x, z, sim.tick);
     if (gate) {
       Object.assign(a, gate);
       return;
@@ -419,7 +425,6 @@ export class Round {
     let target = 0,
       wait = false;
     const progress = -z;
-    if (map === "senda" || map === "fuga") {
       if (progress <= 19) {
         // Fan out within the ramp, with a stable passing line per runner.
         a.x = driver
@@ -463,7 +468,7 @@ export class Round {
               sim.tick,
               sim.drops,
               nearby,
-              map === "fuga" ? 3 : 2,
+              3,
               level,
               gridColumns[map],
             ),
@@ -474,26 +479,9 @@ export class Round {
       }
       if (progress >= 24 + rows * 3 && progress < 28 + rows * 3)
         wait = Math.abs(x) > 1;
-    } else if (map === "coral") target = 1.25;
-    else if (map === "hielo") target = 1;
-    else if (map === "pasarela") target = 1.5;
-    else if (map === "vuelo") target = progress < 61 ? 2 : -1;
     a.x = Math.abs(target - x) > 0.14 ? Math.sign(target - x) : 0;
     a.z = wait ? 0 : -(0.8 + level * 0.1);
-    const obstacles =
-      map === "vuelo"
-        ? [58, 66, 160]
-        : map === "hielo"
-          ? [31, 38]
-          : map === "pasarela"
-            ? [30, 38]
-            : map === "coral"
-              ? [28, 38]
-              : [33 + 3 * gridRows[map]];
-    if (
-      p.grounded &&
-      obstacles.some((n) => n - progress > 0 && n - progress < 2.3)
-    )
+    if (p.grounded && 33 + 3 * rows - progress > 0 && 33 + 3 * rows - progress < 2.3)
       a.jump = true;
   }
   // Estampida es más larga y tiene más trampas.
