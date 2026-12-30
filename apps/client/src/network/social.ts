@@ -1,4 +1,4 @@
-import { Client, type Room } from "colyseus.js";
+import { Client, type Room } from "@colyseus/sdk";
 
 export type Online = { id: string; name: string };
 export type Invite = { from: string; code: string };
@@ -47,6 +47,7 @@ async function sync() {
       { name },
     );
     sent = name;
+    joined.reconnection.enabled = false;
     room = joined;
     joined.onMessage("list", (players: Online[]) => set({ players }));
     joined.onMessage("invited", (invite: Invite) => set({ invite }));

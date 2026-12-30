@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { Client } from "colyseus.js";
+import { Client } from "@colyseus/sdk";
 import { setTimeout as sleep } from "node:timers/promises";
 import { neutral } from "shared/air";
 test("Air War comparte sala, separa formatos y simula el vuelo en servidor", async (t) => {
@@ -31,6 +31,7 @@ test("Air War comparte sala, separa formatos y simula el vuelo en servidor", asy
       ? await new Client(url).joinById(roomId, { jet })
       : await new Client(url).joinOrCreate("air", { size, teams, jet });
     rooms.push(r);
+    r.onMessage("notice", () => {});
     const data = { r };
     r.onMessage("pilot", (id) => (data.id = id));
     r.onMessage("frame", (f) => {
@@ -71,7 +72,7 @@ test("Air War comparte sala, separa formatos y simula el vuelo en servidor", asy
 import { AirRoom } from "../dist/rooms/AirRoom.js";
 test("Alerta, señuelo, turbo y recarga en vuelo", () => {
   const room = new AirRoom();
-  room.setSimulationInterval = () => {};
+  room.setTimestep = () => {};
   room.broadcast = () => {};
   room.onCreate({ size: 10, teams: false });
   room.fighters.length = 2;
@@ -102,7 +103,7 @@ const pilot = (sessionId) => ({ sessionId, send() {} });
 function local(teams) {
   const room = new AirRoom();
   room.roomId = "prueba";
-  room.setSimulationInterval = () => {};
+  room.setTimestep = () => {};
   room.broadcast = (_, frame) => (room.last = frame);
   room.onCreate({ size: 10, teams });
   return room;
@@ -216,6 +217,7 @@ test("Un corte guarda la plaza y los emotes van limitados", async (t) => {
     await sleep(100);
     assert.deepEqual(a.notices, ["Beto entró"]);
     const token = guest.reconnectionToken;
+    guest.reconnection.enabled = false;
     await guest.leave(false);
     await sleep(100);
     const again = await back(token);

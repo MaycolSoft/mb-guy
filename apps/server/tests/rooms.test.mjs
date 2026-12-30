@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { Client } from "colyseus.js";
+import { Client } from "@colyseus/sdk";
 import { setTimeout as sleep } from "node:timers/promises";
 const url = process.env.TEST_GAME || "http://127.0.0.1:26571";
 async function until(fn, attempts = 100) {
@@ -32,6 +32,8 @@ test("salas privadas, entradas y desconexión", async (t) => {
   );
   const connect = async (promise) => {
     const r = await promise;
+    r.reconnection.enabled = false;
+    r.onMessage("notice", () => {});
     clients.add(r);
     await until(() => r.state?.code);
     return r;
@@ -72,9 +74,9 @@ test("salas privadas, entradas y desconexión", async (t) => {
   );
   await until(() => host.state.players.size === 2);
   host.send("start");
-  await until(() => guest.state.phase === "loading");
+  await until(() => [host, guest].every((r) => r.state.phase === "loading"));
   for (const r of [host, guest]) r.send("ready", r.state.roundId);
-  await until(() => guest.state.phase === "racing", 400);
+  await until(() => [host, guest].every((r) => r.state.phase === "racing"), 400);
   for (const room of [host, guest]) {
     assert.equal(room.state.mapId, "fuga");
     assert.equal(room.state.players.size, 8);
@@ -150,6 +152,7 @@ test("sala MB WAR con 31 bots, cuenta y habilidad replicada", async (t) => {
     mode: "floor",
     target: 32,
   });
+  room.reconnection.enabled = false;
   t.after(() => room.connection.close());
   await until(() => room.state?.phase === "lobby");
   room.send("start");

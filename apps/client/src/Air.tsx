@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Client, type Room } from "colyseus.js";
+import { Client, type Room } from "@colyseus/sdk";
 import {
   ArrowLeft,
   Crosshair,
@@ -195,6 +195,7 @@ export default function Air({
     }
   }
   function attach(client: Client, r: Room) {
+    r.reconnection.enabled = false;
     room.current = r;
     r.onMessage("pilot", (id: number) => (state.current.id = id));
     // Los escucha Emotes; aquí evita avisos antes de que se monte.

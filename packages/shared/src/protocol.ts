@@ -25,6 +25,8 @@ export class Runner extends Schema {
   @type("uint32") respawn = 0;
   @type("uint32") ack = 0;
   @type("boolean") stunned = false;
+  // Pasos desde el impacto (positivos) o desde el inicio de la voltereta (negativos).
+  @type("int8") landing = 0;
 }
 import type { MapId } from "./maps/pasarela.js";
 export class Race extends Schema {

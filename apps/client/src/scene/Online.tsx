@@ -128,12 +128,14 @@ export function Online({
           respawn,
           grounded,
           diving: p.diving,
+          landing: p.landing,
           stunned: p.stunned,
           finish: done,
           time: performance.now(),
         });
         if (h.length > 8) h.shift();
         if (id === room.sessionId) {
+          controls.updateAction(p.landing, p.diving);
           if (p.jumps > jumps) jumpSound();
           jumps = p.jumps;
           finish(done);

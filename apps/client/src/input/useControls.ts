@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { direction, idle } from "shared/catalog";
+import { canRoll, direction, idle } from "shared/catalog";
 export function useControls() {
   const controls = useMemo(() => {
     const keys = new Set<string>();
@@ -45,6 +45,15 @@ export function useControls() {
         update();
       },
       send: undefined as undefined | (() => void),
+      showAction: undefined as undefined | ((action: string) => void),
+      updateAction(landing: number, diving: boolean) {
+        const next = canRoll(landing) ? "Rodar"
+          : landing < 0 ? "Rueda"
+          : landing > 0 ? "De pie"
+          : diving ? "En vuelo"
+          : "Saltar";
+        controls.showAction?.(next);
+      },
       reset,
       move(x: number, z: number) {
         stick = { x, z };

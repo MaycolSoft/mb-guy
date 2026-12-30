@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Room } from "colyseus.js";
+import type { Room } from "@colyseus/sdk";
 import { emotes } from "shared/catalog";
 
 let serial = 0;

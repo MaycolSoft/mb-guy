@@ -9,7 +9,7 @@ import {
   ballPose,
   ballRadius,
 } from "../maps/estampida.js";
-import { spawn, direction, idle } from "./player.js";
+import { spawn, direction, idle, canRoll, recoveryTicks, rollTicks } from "./player.js";
 import {
   layouts,
   hazards,
@@ -52,6 +52,7 @@ function player(world: R.World, slot: number) {
     yaw: Math.PI,
     canDive: false,
     diving: false,
+    landing: 0,
     jumps: 0,
     sliding: false,
     flying: false,
@@ -257,7 +258,7 @@ export class Simulation {
       }
 
       const { x, z } = direction(p.input.x, p.input.z);
-      if (!p.diving && (x || z)) p.yaw = Math.atan2(x, z);
+      if (!p.diving && !p.landing && (x || z)) p.yaw = Math.atan2(x, z);
       const v = p.body.linvel();
       const glide = this.battle
         ? !p.grounded
@@ -298,6 +299,21 @@ export class Simulation {
       }
       if (!this.battle && this.mapId === "fuga") this.stunners(p);
       if (p.lockedUntil > this.tick) continue;
+      if (p.landing) {
+        if (p.input.jump && canRoll(p.landing)) p.landing = -1;
+        else if (p.landing > 0) p.landing++;
+        else p.landing--;
+        p.input.jump = false;
+        const rolling = p.landing < 0;
+        const friction = rolling ? 0.88 : 0.76;
+        p.body.setLinvel({
+          x: drift + (v.x - drift) * friction,
+          y: bounce || v.y,
+          z: -belt + (v.z + belt) * friction,
+        }, true);
+        if (p.landing > recoveryTicks || p.landing < -rollTicks) p.landing = 0;
+        continue;
+      }
       if (this.battle && p.grounded) p.grace = this.tick + 5;
       const jumping = (p.grounded || this.tick <= p.grace) && p.input.jump;
       const launchDive = p.input.jump && p.canDive && !p.grounded;
@@ -316,14 +332,14 @@ export class Simulation {
           ? launchDive
             ? 13
             : Math.max(8, Math.hypot(v.x, v.z) * 0.982)
-          : 10;
+          : 8;
         p.body.setLinvel(
           {
             x: speed * Math.sin(p.yaw),
             y: launchDive
               ? this.battle
                 ? 3.65
-                : Math.max(4.5, Math.min(6.5, v.y))
+                : Math.max(3.5, Math.min(4.5, v.y))
               : v.y,
             z: speed * Math.cos(p.yaw),
           },
@@ -359,6 +375,7 @@ export class Simulation {
       let trap = false;
       if (p.grounded && hit) {
         if (this.battle && p.diving) p.slideUntil = this.tick + 8;
+        if (!this.battle && p.diving) p.landing = 1;
         p.canDive = false;
         p.diving = false;
         const id = this.surfaces.get(hit.collider.handle) ?? "";
@@ -423,6 +440,7 @@ export class Simulation {
         this.world.intersectionPair(this.goal, p.body.collider(0))
       )
         p.finish = true;
+      if (!p.grounded || p.finish || p.stunUntil > this.tick) p.landing = 0;
       if (pos.y < -5) {
         p.falling = false;
         if (p.body.isKinematic())

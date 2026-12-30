@@ -1,4 +1,4 @@
-import type { Client, Room } from "colyseus.js";
+import type { Client, Room } from "@colyseus/sdk";
 import type { MapId, Mode, SkinId } from "shared/catalog";
 
 export type AirSeat = {

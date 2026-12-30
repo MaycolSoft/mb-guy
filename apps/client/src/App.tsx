@@ -30,7 +30,7 @@ import {
   clearSeat,
   type RaceSeat,
 } from "./network/seat.js";
-import { Client } from "colyseus.js";
+import { Client } from "@colyseus/sdk";
 import { skins, roster, modes, war, type Mode } from "shared/catalog";
 import { type SkinId, maps, type MapId, type Race } from "shared/catalog";
 import { connect, type Session } from "./network/session.js";
@@ -120,6 +120,7 @@ export function App() {
     setRejoining(false);
   }
   function watch(room: Session) {
+    room.reconnection.enabled = false;
     active.current = room;
     // Los escucha Emotes; aquí evita avisos antes de que se monte.
     room.onMessage("notice", () => {});

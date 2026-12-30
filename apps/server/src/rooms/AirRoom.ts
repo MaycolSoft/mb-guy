@@ -153,7 +153,7 @@ export class AirRoom extends Room {
       this,
       (c) => this.fighters.find((f) => f.client === c.sessionId)?.name,
     );
-    this.setSimulationInterval(() => this.step(), 1000 * dt);
+    this.setTimestep(() => this.step(), 1000 * dt);
     airRooms.add(this.roomId);
   }
   onDispose() {
@@ -197,23 +197,24 @@ export class AirRoom extends Room {
     // No es una salida voluntaria: los clientes deben volver.
     void this.disconnect(4001);
   }
-  async onLeave(c: Client, consented?: boolean) {
+  onDrop(c: Client) {
+    const p = this.fighters.find((f) => f.client === c.sessionId);
+    if (!p) return;
+    // Corte de red: se guarda su avión, protegido mientras tanto.
+    p.input = neutral();
+    p.shield = p.grace = grace;
+    this.allowReconnection(c, grace);
+  }
+  onReconnect(c: Client) {
+    const p = this.fighters.find((f) => f.client === c.sessionId);
+    if (!p) return;
+    p.input = neutral();
+    p.shield = 2;
+    p.grace = 3;
+  }
+  onLeave(c: Client) {
     const p = this.fighters.find((f) => f.client === c.sessionId);
     if (p) {
-      if (consented === false) {
-        // Corte de red: se guarda su avión, protegido mientras tanto.
-        p.input = neutral();
-        p.shield = p.grace = grace;
-        try {
-          await this.allowReconnection(c, grace);
-          p.input = neutral();
-          p.shield = 2;
-          p.grace = 3;
-          return;
-        } catch {
-          /* No volvió a tiempo. */
-        }
-      }
       this.broadcast("notice", p.name + " salió", { except: c });
       delete p.client;
       p.paint = 0;

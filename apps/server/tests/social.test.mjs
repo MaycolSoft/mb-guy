@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
-import { Client } from "colyseus.js";
+import { Client } from "@colyseus/sdk";
 
 test("lista de conectados e invitación a una sala existente", async (t) => {
   const port = "28731";

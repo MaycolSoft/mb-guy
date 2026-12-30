@@ -16,7 +16,7 @@ import {
 } from "shared";
 import { register, rooms, allow } from "./registry.js";
 import { grace, onEmote } from "./social-tools.js";
-export class RaceRoom extends Room<Race> {
+export class RaceRoom extends Room<{ state: Race }> {
   state = new Race();
   maxClients = capacity;
   round!: Round;
@@ -123,7 +123,7 @@ export class RaceRoom extends Room<Race> {
       };
     });
     let elapsed = 0;
-    this.setSimulationInterval((dt) => {
+    this.setTimestep((dt) => {
       const now = performance.now();
       for (const [id, s] of this.sessions)
         if (now - s.last > 250) {
@@ -152,6 +152,7 @@ export class RaceRoom extends Room<Race> {
           yaw: p.yaw,
           grounded: p.grounded,
           diving: p.diving,
+          landing: p.landing,
           respawn: p.respawn,
           finish: p.finish,
           stunned: p.stunUntil > this.sim.tick,
@@ -199,18 +200,15 @@ export class RaceRoom extends Room<Race> {
   onBeforeShutdown() {
     void this.disconnect(4001);
   }
-  async onLeave(c: Client, consented?: boolean) {
-    if (consented === false) {
-      try {
-        await this.allowReconnection(c, grace);
-        // Tras recargar, el cliente vuelve a numerar desde cero.
-        const session = this.sessions.get(c.sessionId);
-        if (session) session.seq = 0;
-        return;
-      } catch {
-        /* No volvió a tiempo. */
-      }
-    }
+  onDrop(c: Client) {
+    this.allowReconnection(c, grace);
+  }
+  onReconnect(c: Client) {
+    // Tras recargar, el cliente vuelve a numerar desde cero.
+    const session = this.sessions.get(c.sessionId);
+    if (session) session.seq = 0;
+  }
+  onLeave(c: Client) {
     const name = this.state.players.get(c.sessionId)?.name;
     if (name) this.broadcast("notice", name + " salió", { except: c });
     this.sessions.delete(c.sessionId);

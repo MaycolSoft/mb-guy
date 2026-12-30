@@ -1,4 +1,9 @@
 export type Input = { x: number; z: number; jump: boolean; seq: number };
+export const recoveryTicks = 36;
+export const rollTicks = 12;
+export function canRoll(landing: number) {
+  return landing >= 1 && landing <= recoveryTicks - rollTicks;
+}
 export function idle(): Input {
   return { x: 0, z: 0, jump: false, seq: 0 };
 }

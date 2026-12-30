@@ -34,7 +34,7 @@ cast recibe una clave del catálogo. Solo Round valida alcance, recargas, escudo
 Al iniciar, phase pasa por loading, countdown (5 s) y racing. Cada cliente envía ready con el roundId cuando ya pinta pista y corredores; la sala espera a todos los humanos, con tope de 25 s. botSkins lista un aspecto por bot previsto (sin repetir ni copiar a humanos mientras el catálogo alcance) y permite precargar en el lobby sus modelos; se actualiza al entrar o salir alguien en el lobby y se resortea en cada revancha.
 
 ## Pistas y salto
-El creador propone mapId. El servidor valida contra maps y fija la pista de la sala. El código de entrada hereda esa elección. Race.drops replica el tick de activación por baldosa hasta su restauración. Runner.jumps cuenta saltos, zambullidas y lanzamientos aceptados para reproducir audio local una sola vez por salto.
+El creador propone mapId. El servidor valida contra maps y fija la pista de la sala. El código de entrada hereda esa elección. Race.drops replica el tick de activación por baldosa hasta su restauración. Runner.jumps cuenta saltos, zambullidas y lanzamientos aceptados para reproducir audio local una sola vez por salto. Runner.landing replica el paso de recuperación tras la zambullida. El valor positivo indica deslizamiento, el negativo indica voltereta y cero indica que no hay recuperación.
 
 En Senda secreta y Estampida el servidor genera la ruta al crear la sala. Solo publica casillas descubiertas. En drops, 0 identifica suelo seguro y un tick positivo indica rotura. El catálogo limita skinId y se conserva la misma cápsula física.
 

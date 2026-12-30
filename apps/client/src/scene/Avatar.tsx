@@ -12,7 +12,7 @@ import {
 import { useFrame } from "@react-three/fiber";
 import { FollowCamera } from "./FollowCamera.js";
 import { Character, type Motion } from "./Character.js";
-import type { SkinId } from "shared/catalog";
+import { recoveryTicks, rollTicks, type SkinId } from "shared/catalog";
 export type Pose = {
   x: number;
   y: number;
@@ -20,6 +20,7 @@ export type Pose = {
   yaw: number;
   grounded: boolean;
   diving: boolean;
+  landing: number;
   respawn: number;
   finish: boolean;
   dance?: boolean;
@@ -74,6 +75,7 @@ export function Avatar({
   const lastStep = useRef(0),
     celebrated = useRef(false),
     dazed = useRef(false);
+  const rolling = useRef(false);
   const root = useRef<Group>(null),
     shadow = useRef<import("three").Mesh>(null),
     suit = useRef<Group>(null),
@@ -89,6 +91,9 @@ export function Avatar({
     air.current = !p.grounded;
     land.current -= dt;
     const speed = dist / Math.max(0.001, dt);
+    const landing = p.landing;
+    if (local && landing < 0 && !rolling.current) raceCue("roll");
+    rolling.current = landing < 0;
     motion.current = p.finish
       ? "Victory"
       : !p.grounded
@@ -97,6 +102,7 @@ export function Avatar({
           : "Jump"
         : land.current > 0
           ? "Land"
+          : landing ? "Idle"
           : speed > 3
             ? "Run"
             : speed > 0.06
@@ -118,7 +124,7 @@ export function Avatar({
         raceCue("land");
         lastStep.current = 0.18;
       }
-      if (p.grounded && speed > 2 && lastStep.current < 0) {
+      if (p.grounded && !landing && speed > 2 && lastStep.current < 0) {
         raceCue("step");
         lastStep.current = 0.3;
       }
@@ -131,15 +137,25 @@ export function Avatar({
       ? Math.max(0, 1 - (combat.state.tick - combat.player.hit) / 26)
       : 0;
     const turn = p.yaw - body.rotation.y;
+    const rise = Math.max(0, (landing - recoveryTicks + rollTicks) / rollTicks);
+    const roll = Math.max(0, -landing / rollTicks);
+    const prone = landing > 0 ? 1 - rise * rise : 0;
+    const pitch = hit ? -0.96 * hit : p.diving ? 1.32 : prone * 1.53;
+    // La voltereta completa el giro hacia delante sin invertir el sentido al volver a correr.
+    const angle = roll
+      ? 1.53 + (Math.PI * 2 - 1.53) * roll
+      : body.rotation.x + (pitch - body.rotation.x) * k;
     body.rotation.set(
-      body.rotation.x +
-        ((hit ? -0.96 * hit : p.diving ? 1.32 : 0) - body.rotation.x) * k,
+      angle,
       body.rotation.y + Math.atan2(Math.sin(turn), Math.cos(turn)) * k,
       p.stunned ? Math.sin(performance.now() / 55) * 0.35 : hit * 0.56,
       "YXZ",
     );
-    body.scale.y =
-      1 - 0.12 * Math.sin((Math.PI * Math.max(0, land.current)) / 0.18);
+    if (angle >= Math.PI * 2) body.rotation.x = 0;
+    body.position.y = -0.34 * (roll ? 1 - roll : prone);
+    body.scale.y = roll
+      ? 1 - 0.32 * Math.sin(Math.PI * roll)
+      : 1 - 0.12 * Math.sin((Math.PI * Math.max(0, land.current)) / 0.18);
   });
   return (
     <>

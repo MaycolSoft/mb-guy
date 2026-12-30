@@ -774,6 +774,14 @@ main:has(.panel) .guide {
     0 5px #172253,
     0 8px 14px #14225444;
 }
+.touch button[data-action="Rodar"] {
+  background: linear-gradient(#bcffda, #29efbd);
+  outline: 3px solid white;
+}
+.touch button[data-action="De pie"],
+.touch button[data-action="Rueda"] {
+  background: linear-gradient(#e8edff, #acb6df);
+}
 .battle {
   --jump: clamp(74px, 21vmin, 96px);
 }

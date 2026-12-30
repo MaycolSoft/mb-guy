@@ -1,4 +1,4 @@
-import { useEffect, useRef, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import type { useControls } from "../input/useControls.js";
 export function TouchControls({
   turned,
@@ -9,6 +9,18 @@ export function TouchControls({
 }) {
   const owner = useRef<number | null>(null);
   const knob = useRef<HTMLElement>(null);
+  const [action, setAction] = useState("Saltar");
+  useEffect(() => {
+    let current = "Saltar";
+    c.showAction = (next) => {
+      if (next === current) return;
+      current = next;
+      setAction(next);
+    };
+    return () => {
+      c.showAction = undefined;
+    };
+  }, [c]);
   function reset() {
     owner.current = null;
     if (knob.current) knob.current.style.transform = "";
@@ -61,7 +73,7 @@ export function TouchControls({
       >
         <i ref={knob} />
       </div>
-      <button onPointerDown={() => c.jump()}>Saltar</button>
+      <button data-action={action} onPointerDown={() => c.jump()}>{action}</button>
     </div>
   );
 }

@@ -7,7 +7,7 @@ test("El color del avión se valida y llega a los demás", async () => {
   const room = new AirRoom();
   let frame;
   room.roomId = "pintura";
-  room.setSimulationInterval = () => {};
+  room.setTimestep = () => {};
   room.broadcast = (type, data) => type === "frame" && (frame = data);
   room.onCreate({ size: 32, teams: true });
   const join = (sessionId, paint) => {
@@ -24,6 +24,6 @@ test("El color del avión se valida y llega a los demás", async () => {
   room.restart();
   assert.equal(frame.players[me.id].paint, last);
   // Al salir, la plaza vuelve a un bot con los colores de fábrica.
-  await room.onLeave({ sessionId: "ok" }, true);
+  await room.onLeave({ sessionId: "ok" });
   assert.equal(me.paint, 0);
 });

@@ -29,6 +29,7 @@ export function Practice({
     p.input = controls.input;
     const jumps = p.jumps;
     sim.advance(dt);
+    controls.updateAction(p.landing, p.diving);
     if (p.jumps !== jumps) jumpSound();
     finish(p.finish);
   }, -1);

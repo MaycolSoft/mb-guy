@@ -216,6 +216,7 @@ const notes = {
   lose: [330, 147],
   step: [90, 45],
   land: [150, 50],
+  roll: [260, 720],
   stun: [900, 70],
 } as const;
 let lastCue = 0;

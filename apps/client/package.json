@@ -13,7 +13,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/three": "~0.180.0",
-    "colyseus.js": "^0.16.0",
+    "@colyseus/sdk": "^0.18.11",
     "lucide-react": "^1.94.0",
     "react": "^19",
     "react-dom": "^19",

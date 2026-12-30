@@ -14,7 +14,7 @@ Los valores de cupo, tiempos, velocidades y presupuestos son hipótesis de dise�
 
 ## 2026-12-18 · Práctica
 
-- Colyseus 0.16 con core y transporte WebSocket, SDK colyseus.js y Schema 3. El ticket aleatorio de creación se consume con la primera admisión. Los invitados usan el código.
+- Colyseus 0.18 con core y transporte WebSocket, @colyseus/sdk y Schema 5. El ticket aleatorio de creación se consume con la primera admisión. Los invitados usan el código.
 - El esquema vive en packages/shared/src/protocol.ts. Registro y simulación se liberan al cerrar la sala. En fase 05 se replican código, tick y jugadores con indicador de meta. Rondas y resultados quedan para la 07.
 - Para mantener pocos archivos, world.ts integra el circuito previsto en course.ts y App.tsx el ingreso previsto en ui/Join.tsx. El esquema sustituye game/state.ts. Las pruebas .mjs ejecutan el TypeScript ya compilado con node --test.
 - Avatar geométrico original. Se reserva GLB para fase 06. Vite sirve el desarrollo sin Docker a petición del usuario.

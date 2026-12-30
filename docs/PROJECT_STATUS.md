@@ -17,15 +17,15 @@
 | [00 Docs](phases/PHASE_00.md) | COMPLETED | 13 guías originales, 11 planes, enlaces verificados | — |
 | [01 Red](phases/PHASE_01.md) | COMPLETED | Workspaces, salud, proxy, Compose, reconexión y probe 1→2→1 | — |
 | [02 Escena](phases/PHASE_02.md) | IN_PROGRESS | Canvas, luces, cámara en Chrome | Seguimiento y giro físicos |
-| [03 Avatar](phases/PHASE_03.md) | IN_PROGRESS | player.test.mjs, 30/60 FPS, salto y retorno | Distancia en 2 s, teclado, salto mantenido, foco, multitáctil |
+| [03 Avatar](phases/PHASE_03.md) | IN_PROGRESS | `npm test` 76/76. Zambullida, recuperación de 0,6 s y voltereta con toque al aterrizar. Chrome emulado 390×844 y 844×390, botón 98×98, secuencia En vuelo → Rodar → Rueda → Saltar | Distancia en 2 s, teclado, salto mantenido, foco, multitáctil |
 | [04 Pistas](phases/PHASE_04.md) | IN_PROGRESS | course.test.mjs, seis recorridos, bordes rojos, [13 capturas de Estampida y 4 semillas de 32 plazas](REDISENO_MB_GUY.md) | Mallas, contactos y meta en móvil |
 | [05 Salas](phases/PHASE_05.md) | IN_PROGRESS | rooms.test.mjs, 32 plazas, invitación por enlace 1→2 en Chrome | Interpolación, nombres y animación en dos dispositivos |
 | [06 Skins](phases/PHASE_06.md) | IN_PROGRESS | 64 GLB, 512 clips, giro, inicio aleatorio | Memoria, accesorios y animación en dos teléfonos |
 | [07 Rondas](phases/PHASE_07.md) | IN_PROGRESS | round.test.mjs, anfitrión, clasificación y reinicio | Dos rondas móviles |
 | [08 Rendimiento](phases/PHASE_08.md) | IN_PROGRESS | Instancias, carga diferida y resolución adaptativa | FPS, tráfico, latencia y calor reales |
-| [09 Publicación](phases/PHASE_09.md) | BLOCKED | [Compose y Caddy](DEPLOYMENT.md) locales | Autorización, VPS, DNS, TLS, dos redes, reversión y revisar alertas nanoid/semver |
+| [09 Publicación](phases/PHASE_09.md) | BLOCKED | [Compose y Caddy](DEPLOYMENT.md) locales. Colyseus 0.18, nanoid 3.3.20 y semver 7.8.6. `npm ci` con 0 vulnerabilidades y `npm test` 75/75. Sala privada compartida por código en Chrome emulado 390×844 y 844×390, 2/32 | Autorización, VPS, DNS, TLS, dos redes y reversión |
 | [10 Extensiones](phases/PHASE_10.md) | IN_PROGRESS | [MB WAR](EXTENSIONS.md) y [MB AIR WAR](AIR_WAR.md), Chrome emulado y air.test.mjs | Equilibrio móvil, 08 y cierre 09 |
 
-Siguiente paso: probar en iPhone 13 Pro el rediseño de rendimiento (rig de 1 draw call, LOD, Meshopt, pista fundida, 64 skins, bots sin repetir) con 32 corredores: fluidez, tiempo de carga, memoria y Project X.
+Siguiente paso: en iPhone 13 Pro y Chrome Android, probar en vertical y horizontal dos zambullidas, una sin tercer toque y otra pulsando Rodar al aterrizar. Comparar el tiempo de recuperación y comprobar que se ve el aterrizaje al mover el joystick. Medir en iPhone 13 Pro fluidez, carga, memoria y Project X con 32 corredores.
 
 Siguiente paso (despliegue): subir el repo local (rama main) a un repo privado de GitHub y crear en Render un Web Service Free (render.yaml, `npm run serve`); luego probar en iPhone con la URL de Render.

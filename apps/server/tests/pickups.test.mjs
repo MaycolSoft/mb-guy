@@ -5,7 +5,7 @@ import { AirRoom } from "../dist/rooms/AirRoom.js";
 function setup() {
   const room = new AirRoom();
   const notices = [];
-  room.setSimulationInterval = () => {};
+  room.setTimestep = () => {};
   room.broadcast = (_, frame) => (room.last = frame);
   room.tell = (_, text) => notices.push(text);
   room.onCreate({ size: 10, teams: false });
